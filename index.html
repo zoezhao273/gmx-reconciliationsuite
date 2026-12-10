@@ -2201,7 +2201,7 @@ main{ padding:18px 0 64px }
           <table id="diot-table">
             <thead><tr>
               <th>Material</th>
-              <th class="td-num">IVA (NCC)</th><th>IVA Rate (NCC)</th><th>Emisor RFC</th><th>UUID</th><th>Estatus</th>
+              <th class="td-num">IVA (NCC)</th><th>IVA Rate (NCC)</th><th>Emisor RFC</th><th>UUID</th><th>Estatus</th><th>M&eacute;todo Pago</th>
               <th class="td-num">Base IVA 16</th><th class="td-num">Base IVA 8</th><th class="td-num">Base IVA 0</th>
               <th class="td-num">Base IVA Exento</th><th class="td-num">Descuento</th><th class="td-num">IVA</th>
               <th class="td-num">IVA Retenido</th><th class="td-num">ISR Retenido</th><th>Note</th>
@@ -2218,8 +2218,8 @@ main{ padding:18px 0 64px }
       <ul class="step-list">
         <li><div class="step-num">1</div><span>Upload all three workbooks (.xlsx): <strong>NCC AP &mdash; CA Reimbursement</strong>, <strong>NCC PY &mdash; Pmt Doc For SCM</strong>, and the <strong>Received CFDI</strong> file. Each card has its own <strong>Clear</strong> button to swap a single file without resetting the others.</span></li>
         <li><div class="step-num">2</div><span>The tool reads the itemized <code>bodys</code> detail table from each NCC file. A row is <strong>kept</strong> when <code>IVA (NCC) &ne; 0</code>, <em>or</em> when <code>IVA (NCC) = 0</code> <strong>and</strong> its <code>Material</code> is not <code>Non-Deductible Expense</code>. Also excluded are salary / payroll-tax rows &mdash; <code>Material</code> containing <code>Fixed Salary</code> (incl. <code>Net Salary</code>), <code>ISN Expense</code>, or <code>IMSS Expense</code>. A <code>Material = MX Import VAT</code> row is <strong>always kept</strong> regardless of those rules; its <code>IVA (NCC)</code> is taken from <code>AmtIncl.VAT(OC)</code> and its <code>Emisor RFC</code> is set to <code>Mexico Customs</code>. Rows are kept even when the UUID is a placeholder, a foreign/Pedimento number, or blank.</span></li>
-        <li><div class="step-num">3</div><span>Each kept row is enriched from the CFDI file: when the UUID is a well-formed folio <strong>and</strong> is found in the CFDI, every other field (<code>Emisor RFC</code>, <code>Estatus</code>, <code>Base IVA 16/8/0/Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>) is taken from the CFDI, and a <code>Note</code> compares <code>IVA (NCC)</code> against the CFDI <code>IVA</code> (equal &rarr; blank; greater &rarr; <em>Wrong, please check AP/PY Doc</em> in red; less &rarr; <em>reimbursed below the invoice</em>). Otherwise the <code>UUID</code> column shows the value recorded in the NCC file <strong>together with its DocNo.</strong> (e.g. <code>26 16 3167 6015444 | PY-MX-2605-00183</code>) so the line stays traceable, and every CFDI-sourced field is left blank. The <code>Material</code> appears in its own dedicated first column.</span></li>
-        <li><div class="step-num">4</div><span>Review the on-screen report &mdash; non-<code>Vigente</code> rows are tinted and <code>Note</code> warnings are highlighted &mdash; then click <strong>Export to Excel</strong> to export the report columns in sequence: <code>Material</code>, <code>IVA (NCC)</code>, <code>IVA Rate (NCC)</code>, <code>Emisor RFC</code>, <code>UUID</code>, <code>Estatus</code>, <code>Base IVA 16</code>, <code>Base IVA 8</code>, <code>Base IVA 0</code>, <code>Base IVA Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>, <code>Note</code>.</span></li>
+        <li><div class="step-num">3</div><span>Each kept row is enriched from the CFDI file: when the UUID is a well-formed folio <strong>and</strong> is found in the CFDI, every other field (<code>Emisor RFC</code>, <code>Estatus</code>, <code>M&eacute;todo Pago</code>, <code>Base IVA 16/8/0/Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>) is taken from the CFDI, and a <code>Note</code> compares <code>IVA (NCC)</code> against the CFDI <code>IVA</code> (equal &rarr; blank; greater &rarr; <em>Wrong, please check AP/PY Doc</em> in red; less &rarr; <em>reimbursed below the invoice</em>). Otherwise the <code>UUID</code> column shows the value recorded in the NCC file <strong>together with its DocNo.</strong> (e.g. <code>26 16 3167 6015444 | PY-MX-2605-00183</code>) so the line stays traceable, and every CFDI-sourced field is left blank. The <code>Material</code> appears in its own dedicated first column.</span></li>
+        <li><div class="step-num">4</div><span>Review the on-screen report &mdash; non-<code>Vigente</code> rows are tinted and <code>Note</code> warnings are highlighted &mdash; then click <strong>Export to Excel</strong> to export the report columns in sequence: <code>Material</code>, <code>IVA (NCC)</code>, <code>IVA Rate (NCC)</code>, <code>Emisor RFC</code>, <code>UUID</code>, <code>Estatus</code>, <code>M&eacute;todo Pago</code>, <code>Base IVA 16</code>, <code>Base IVA 8</code>, <code>Base IVA 0</code>, <code>Base IVA Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>, <code>Note</code>.</span></li>
       </ul>
     </div>
 
@@ -2228,7 +2228,7 @@ main{ padding:18px 0 64px }
   </section>
 </main>
 
-<footer>Runs entirely in your browser &middot; no file ever leaves your computer. &middot; <span id="buildStamp" style="opacity:.6">Build 2026-11-24</span></footer>
+<footer>Runs entirely in your browser &middot; no file ever leaves your computer. &middot; <span id="buildStamp" style="opacity:.6">Build 2026-12-09</span></footer>
 
 <script>
 const WHT_CODE = 'PresetWHTL0 Donot used';
@@ -4241,7 +4241,8 @@ function diotGenerate(){
   // Numeric columns pulled straight from the CFDI file (by UUID), shown with their original labels.
   const cB16=col(['base iva 16']), cB8=col(['base iva 8']), cB0=col(['base iva 0']),
         cBEx=col(['base iva exento']), cDes=col(['descuento']), cIva=col(['iva']),
-        cIvaR=col(['iva retenido']), cIsrR=col(['isr retenido']);
+        cIvaR=col(['iva retenido']), cIsrR=col(['isr retenido']),
+        cMet=col(['método pago','metodo pago','método de pago','metodo de pago']);   // Método Pago (PUE / PPD)
   if(cU<0) throw new Error('The Received CFDI file has no UUID column.');
 
   const cfdi=new Map();
@@ -4259,7 +4260,8 @@ function diotGenerate(){
       descu:   cDes>=0 ? (parseNum(r[cDes])||0) : 0,
       iva:     cIva>=0 ? (parseNum(r[cIva])||0) : 0,
       ivaRet:  cIvaR>=0? (parseNum(r[cIvaR])||0): 0,
-      isrRet:  cIsrR>=0? (parseNum(r[cIsrR])||0): 0
+      isrRet:  cIsrR>=0? (parseNum(r[cIsrR])||0): 0,
+      metodo:  cMet>=0 ? String(r[cMet]==null?'':r[cMet]).trim().toUpperCase() : ''
     });
   }
   diotLog('CFDI file indexed \u2014 '+cfdi.size.toLocaleString('en-US')+' invoices.', 'info');
@@ -4317,11 +4319,11 @@ function diotGenerate(){
 
     // Enrich only when the UUID is well-formed AND present in the CFDI file.
     const c = e.valid ? (cfdi.get(e.nu)||null) : null;
-    let state, estatus='', rfc='', note='', noteWarn=false,
+    let state, estatus='', metodo='', rfc='', note='', noteWarn=false,
         base16=null, base8=null, base0=null, baseEx=null, descu=null, iva=null, ivaRet=null, isrRet=null, uuidShown;
     if(c){
       // matched -> all other fields taken from the CFDI file
-      estatus=c.estatus; rfc=c.rfc; uuidShown=e.nu;
+      estatus=c.estatus; metodo=c.metodo; rfc=c.rfc; uuidShown=e.nu;
       base16=c.base16; base8=c.base8; base0=c.base0; baseEx=c.baseEx;
       descu=c.descu; iva=c.iva; ivaRet=c.ivaRet; isrRet=c.isrRet;
       if(estatus.toLowerCase()==='vigente'){ state='valid'; valid++; }
@@ -4341,7 +4343,7 @@ function diotGenerate(){
     report.push({
       material:matLabel,
       vat:shownVat, vatcode:[...e.vatcodes].join(', '),
-      rfc, uuid:uuidShown, estatus, state, lines:e.lines, src:[...e.srcs].join(' + '),
+      rfc, uuid:uuidShown, estatus, metodo, state, lines:e.lines, src:[...e.srcs].join(' + '),
       base16, base8, base0, baseEx, descu, iva, ivaRet, isrRet, note, noteWarn
     });
     if(state==='invalid') flags.push(report[report.length-1]);   // only matched-but-not-Vigente is flagged
@@ -4408,6 +4410,7 @@ function diotRenderTable(){
       '<td class="td-rfc">'+(r.rfc||'\u2014')+'</td>'+
       '<td class="td-uuid">'+r.uuid+'</td>'+
       '<td>'+diotEstBadge(r)+'</td>'+
+      '<td>'+(r.metodo||'<span class="td-dash">\u2014</span>')+'</td>'+
       '<td class="td-num">'+cfMoney(r.base16)+'</td>'+
       '<td class="td-num">'+cfMoney(r.base8)+'</td>'+
       '<td class="td-num">'+cfMoney(r.base0)+'</td>'+
@@ -4421,7 +4424,7 @@ function diotRenderTable(){
   document.getElementById('diot-body').innerHTML=parts.join('');
   document.getElementById('diot-foot').innerHTML=
     '<tr><td></td><td class="td-num">'+diotMoney(diotStats.totalVat)+'</td>'+
-    '<td colspan="13"><strong>Total \u00b7 '+diotStats.rows.toLocaleString('en-US')+' rows</strong></td></tr>';
+    '<td colspan="14"><strong>Total \u00b7 '+diotStats.rows.toLocaleString('en-US')+' rows</strong></td></tr>';
 }
 
 /* ---------- run (keeps the UI responsive) ---------- */
@@ -4453,17 +4456,17 @@ function diotRun(){
 function diotDownloadXlsx(){
   if(!diotReport.length) return;
   const r2=(v)=> v==null ? '' : Math.round(v*100)/100;
-  const aoa=[['Material','IVA (NCC)','IVA Rate (NCC)','Emisor RFC','UUID','Estatus',
+  const aoa=[['Material','IVA (NCC)','IVA Rate (NCC)','Emisor RFC','UUID','Estatus','Método Pago',
               'Base IVA 16','Base IVA 8','Base IVA 0','Base IVA Exento','Descuento','IVA',
               'IVA Retenido','ISR Retenido','Note']];
   for(const r of diotReport){
     aoa.push([ r.material||'', Math.round(r.vat*100)/100, r.vatcode||'', r.rfc||'', r.uuid,
-               r.estatus||'',
+               r.estatus||'', r.metodo||'',
                r2(r.base16), r2(r.base8), r2(r.base0), r2(r.baseEx),
                r2(r.descu), r2(r.iva), r2(r.ivaRet), r2(r.isrRet), r.note||'' ]);
   }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:26},{wch:14},{wch:16},{wch:18},{wch:40},{wch:14},
+  ws['!cols']=[{wch:26},{wch:14},{wch:16},{wch:18},{wch:40},{wch:14},{wch:13},
                {wch:13},{wch:12},{wch:12},{wch:15},{wch:12},{wch:12},
                {wch:13},{wch:13},{wch:28}];
   const wb=XLSX.utils.book_new();
