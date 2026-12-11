@@ -225,6 +225,57 @@
   .ppd-table .p-emp{ width:21ch; white-space:normal; overflow-wrap:break-word }
   .ppd-table .p-uuid{ width:20ch; font-family:var(--mono); font-size:11.5px; color:var(--ink-2);
     word-break:normal; overflow-wrap:anywhere }     /* breaks at a hyphen near the middle -> 2 lines */
+  /* PPD date-range filter (toolbar + popover) */
+  .ppd-card{ position:relative }
+  .ppd-tools{ display:none; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px }
+  .ppd-card.open .ppd-tools{ display:flex }
+  .dr-btn{ display:inline-flex; align-items:center; gap:8px; font:inherit; font-size:13px; font-weight:600; color:var(--ink);
+    background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; white-space:nowrap }
+  .dr-btn:hover, .dr-btn.on{ border-color:var(--teal) }
+  .dr-btn.active{ background:var(--teal-soft); border-color:#BFE0DA; color:var(--teal-press) }
+  .dr-btn svg{ flex-shrink:0 }
+  .dr-btn .car{ color:var(--mute); font-size:10px }
+  .dr-x{ border:none; background:none; color:var(--mute); cursor:pointer; font-size:15px; line-height:1; padding:2px 4px; display:none }
+  .dr-x.show{ display:inline-block } .dr-x:hover{ color:var(--err) }
+  .seg{ display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff }
+  .seg button{ font:inherit; font-size:12px; font-weight:600; color:var(--mute); background:none; border:none; padding:6px 11px; cursor:pointer }
+  .seg button + button{ border-left:1px solid var(--line) }
+  .seg button.on{ background:var(--teal); color:#fff }
+  .dr-lbl{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute) }
+  .dr-showing{ margin-left:auto; font-size:12px; color:var(--mute) } .dr-showing b{ color:var(--ink) }
+  .dr-pop{ display:none; position:absolute; z-index:40; margin-top:6px; background:#fff; border:1px solid var(--line);
+    border-radius:12px; box-shadow:0 12px 32px rgba(22,33,43,.16); padding:12px; gap:12px }
+  .dr-pop.show{ display:flex }
+  .dr-presets{ display:flex; flex-direction:column; gap:2px; min-width:128px; padding-right:12px; border-right:1px solid var(--line) }
+  .dr-presets button{ font:inherit; font-size:12.5px; text-align:left; color:var(--ink-2); background:none; border:none;
+    border-radius:6px; padding:6px 8px; cursor:pointer; white-space:nowrap }
+  .dr-presets button:hover{ background:var(--teal-soft); color:var(--teal-press) }
+  .dr-cal{ width:280px }
+  .dr-nav{ display:flex; align-items:center; gap:6px; margin-bottom:8px }
+  .dr-nav .arr{ font:inherit; font-size:15px; color:var(--ink-2); background:none; border:1px solid transparent; border-radius:6px;
+    width:28px; height:28px; cursor:pointer } .dr-nav .arr:hover{ border-color:var(--line); background:#F7F9FA }
+  .dr-nav select{ font:inherit; font-size:13px; font-weight:700; color:var(--ink); border:1px solid var(--line); border-radius:6px;
+    padding:4px 6px; background:#fff; cursor:pointer } .dr-nav .grow{ flex:1; display:flex; gap:6px; justify-content:center }
+  .dr-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:2px 0 }
+  .dr-grid .dow{ font-size:10.5px; font-weight:700; color:var(--mute); text-align:center; padding:4px 0; letter-spacing:.04em }
+  .dr-day{ position:relative; font:inherit; font-size:12.5px; height:32px; padding:0; min-width:0; border:none; background:none; color:var(--ink); cursor:pointer;
+    font-variant-numeric:tabular-nums }
+  .dr-day:hover span{ background:#EDF2F5 }
+  .dr-day span{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50% }
+  .dr-day.out{ color:#B9C2CA }
+  .dr-day.today span{ box-shadow:inset 0 0 0 1px var(--teal) }
+  .dr-day.in{ background:var(--teal-soft) }
+  .dr-day.s{ background:linear-gradient(90deg,transparent 50%,var(--teal-soft) 50%) }
+  .dr-day.e{ background:linear-gradient(90deg,var(--teal-soft) 50%,transparent 50%) }
+  .dr-day.s.e{ background:none }
+  .dr-day.s span, .dr-day.e span{ background:var(--teal); color:#fff; font-weight:700 }
+  .dr-day.dot::after{ content:''; position:absolute; left:50%; bottom:3px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--teal) }
+  .dr-day.s.dot::after, .dr-day.e.dot::after{ background:#fff }
+  .dr-foot{ display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line) }
+  .dr-sel{ flex:1; min-width:0; font-size:12px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums } .dr-sel b{ color:var(--ink) }
+  .dr-foot button{ font:inherit; font-size:12.5px; font-weight:700; border-radius:7px; padding:6px 12px; cursor:pointer }
+  .dr-cancel{ background:#fff; color:var(--ink-2); border:1px solid var(--line) }
+  .dr-apply{ background:var(--teal); color:#fff; border:1px solid var(--teal) } .dr-apply:disabled{ opacity:.45; cursor:default }
   .ppd-empty{ padding:14px; color:var(--mute); font-size:13px; text-align:center }
   .pill{ display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700; padding:1px 6px;
     border-radius:5px; background:#DDEBF7; color:#1F4E66; margin-left:6px }
@@ -1864,6 +1915,41 @@ main{ padding:18px 0 64px }
           </button>
           <button class="export" id="ppdExportBtn">Export to Excel</button>
         </div>
+        <div class="ppd-tools" id="ppdTools">
+          <span class="dr-lbl">Date</span>
+          <div class="seg" id="drField" role="group" aria-label="Filter on">
+            <button type="button" data-f="py" class="on">PY date</button><button type="button" data-f="em">Emisi&oacute;n</button>
+          </div>
+          <button type="button" class="dr-btn" id="drBtn" aria-haspopup="dialog" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>
+            <span id="drLabel">All dates</span><span class="car">&#9662;</span>
+          </button>
+          <button type="button" class="dr-x" id="drClear" title="Clear date filter">&times;</button>
+          <span class="dr-showing" id="drShowing"></span>
+        </div>
+        <div class="dr-pop" id="drPop" role="dialog" aria-label="Select date range">
+          <div class="dr-presets" id="drPresets">
+            <button type="button" data-p="thisMonth">This month</button>
+            <button type="button" data-p="lastMonth">Last month</button>
+            <button type="button" data-p="last3">Last 3 months</button>
+            <button type="button" data-p="ytd">Year to date</button>
+            <button type="button" data-p="lastYear">Last year</button>
+            <button type="button" data-p="all">All dates</button>
+          </div>
+          <div class="dr-cal">
+            <div class="dr-nav">
+              <button type="button" class="arr" id="drPrev" aria-label="Previous month">&#8249;</button>
+              <div class="grow"><select id="drMonth" aria-label="Month"></select><select id="drYear" aria-label="Year"></select></div>
+              <button type="button" class="arr" id="drNext" aria-label="Next month">&#8250;</button>
+            </div>
+            <div class="dr-grid" id="drGrid"></div>
+            <div class="dr-foot">
+              <span class="dr-sel" id="drSel">Pick a start date</span>
+              <button type="button" class="dr-cancel" id="drCancel">Cancel</button>
+              <button type="button" class="dr-apply" id="drApply" disabled>Apply</button>
+            </div>
+          </div>
+        </div>
         <div class="ppd-body" id="ppdBody"></div>
       </div>
 
@@ -2369,6 +2455,16 @@ function makeEmisionParser(){
   return {mode:'dmy-fixed', detail:'text DD/MM/YYYY (day-first, fixed format — not sniffed)', parse};
 }
 /* NCC date: reliable yyyy-mm-dd (no swap) */
+/* any NCC / CFDI date value -> 'YYYY-MM-DD' (or '' if it can't be read).
+   Accepts Date objects, 'yyyy-mm-dd…' (NCC) and 'dd/mm/yyyy' (CFDI Emisión). */
+function isoDate(v){
+  const p2=n=>String(n).padStart(2,'0');
+  if(v instanceof Date && !isNaN(v)) return v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate());
+  const t=String(v==null?'':v).trim();
+  let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
+  m=t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/); if(m) return m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
+  return '';
+}
 function nccYM(v){
   if(v instanceof Date && !isNaN(v)) return [v.getFullYear(), v.getMonth()+1];
   if(typeof v==='string'){
@@ -2886,7 +2982,7 @@ function analyze(){
     const key=docU+'|'+nu; if(ppdSeen.has(key)) continue; ppdSeen.add(key);
     const ymd=nccYM(m.docdate);                                     // PY month = DocDate year-month (= VoucherPeriod)
     const month = ymd ? ymStr(ymd) : (monthOf(d.seq) || '');
-    ppd.push({month, pyno:String(m.docno||'').trim(),
+    ppd.push({month, pyno:String(m.docno||'').trim(), pyISO:isoDate(m.docdate), emISO:isoDate(c.emis),
               reimb:String(m.reimb==null?'':m.reimb).trim(), employee:m.employee||'',
               invDate:String(c.emis==null?'':c.emis).trim(),            // CFDI Emisión, dd/mm/yyyy as exported
               uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
@@ -3457,17 +3553,25 @@ function renderPpd(res){
   document.getElementById('ppdToggle').setAttribute('aria-expanded','false');
   if(!res.hasPY){ card.style.display='none'; return; }        // AP-only file: no PY documents, panel hidden
   card.style.display='block';
-  document.getElementById('ppdCount').textContent=lastPpd.length;
-  document.getElementById('ppdExportBtn').disabled=!lastPpd.length;
-  const body=document.getElementById('ppdBody');
+  drReset();                                                  // a new run starts with "All dates"
+  document.getElementById('ppdTools').style.visibility = lastPpd.length ? '' : 'hidden';
+  drawPpdTable();
+}
+function drawPpdTable(){
+  const rows=ppdFiltered(), body=document.getElementById('ppdBody');
+  const filtered = !!(drState.from||drState.to);
+  document.getElementById('ppdCount').textContent = filtered ? (rows.length+' / '+lastPpd.length) : lastPpd.length;
+  document.getElementById('drShowing').innerHTML = filtered ? ('Showing <b>'+rows.length+'</b> of '+lastPpd.length) : '';
+  document.getElementById('ppdExportBtn').disabled=!rows.length;
   if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
-  const cnt={}; lastPpd.forEach(r=>{ cnt[r.month]=(cnt[r.month]||0)+1; });
+  if(!rows.length){ body.innerHTML='<div class="ppd-empty">No PPD invoice in the selected date range.</div>'; return; }
+  const cnt={}; rows.forEach(r=>{ cnt[r.month]=(cnt[r.month]||0)+1; });
   let html='<table class="ppd-table"><thead><tr><th>PY No.</th><th>ReimbursementNo.</th><th>Resp.Employee</th>'+
     '<th>Emisi&oacute;n</th><th>UUID</th><th>Estatus</th><th>M&eacute;todo Pago</th><th>RFC</th><th>Emisor Nombre</th>'+
     '<th>Currency</th><th class="num">Amt incl. IVA</th><th class="num">Amt incl. IVA (MXN)</th>'+
     '<th class="num">IVA (MXN)</th><th class="num">IVA Retenido (MXN)</th><th class="num">ISR Retenido (MXN)</th></tr></thead><tbody>';
   let prev=null;
-  for(const r of lastPpd){
+  for(const r of rows){
     if(r.month!==prev){                                         // collapsible month header (expanded by default)
       prev=r.month;
       html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="15">'+
@@ -3507,9 +3611,10 @@ function dmyToSerial(t){
   return Math.round((ms - Date.UTC(1899,11,30))/86400000);
 }
 function exportPpd(){
-  if(!lastPpd.length) return;
+  const rows=ppdFiltered();                                   // exports what the date filter shows
+  if(!rows.length) return;
   const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Emisión','UUID','Estatus','Método Pago','RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
-  for(const r of lastPpd){
+  for(const r of rows){
     const ser=dmyToSerial(r.invDate);
     aoa.push([r.month, r.pyno, reimbDisplay(r.reimb)==='—'?'':r.reimb, r.employee||'', ser!=null?ser:(r.invDate||''),
               r.uuid, r.estatus||'', r.metodo||'', r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
@@ -3530,6 +3635,130 @@ document.getElementById('ppdToggle').addEventListener('click', ()=>{
   document.getElementById('ppdToggle').setAttribute('aria-expanded', open?'true':'false');
 });
 document.getElementById('ppdExportBtn').addEventListener('click', exportPpd);
+
+/* ---------- PPD date-range picker (English, no library) ---------- */
+const DR_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DR_MON3=DR_MON.map(m=>m.slice(0,3));
+let drState={field:'py', from:'', to:''};                    // applied filter (ISO dates, '' = open)
+let drDraft={from:'', to:'', y:0, m:0, hover:''};             // popover selection, not yet applied
+const drKey=r=> drState.field==='py' ? r.pyISO : r.emISO;
+function ppdFiltered(){
+  if(!drState.from && !drState.to) return lastPpd;
+  return lastPpd.filter(r=>{ const d=drKey(r); return d && (!drState.from || d>=drState.from) && (!drState.to || d<=drState.to); });
+}
+const drIso=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+const drFmt=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return (+d)+' '+DR_MON3[+m-1]+' '+y; };
+function drTodayIso(){ const t=new Date(); return drIso(t.getFullYear(), t.getMonth(), t.getDate()); }
+/* compact English range: '10 – 20 Feb 2026' · '10 Feb – 3 Mar 2026' · '28 Dec 2025 – 5 Jan 2026' */
+function drRange(f,t){
+  if(!f || !t || f===t) return drFmt(f||t);
+  const [fy,fm,fd]=f.split('-'), [ty,tm,td]=t.split('-');
+  if(fy===ty && fm===tm) return (+fd)+' – '+(+td)+' '+DR_MON3[+tm-1]+' '+ty;
+  if(fy===ty) return (+fd)+' '+DR_MON3[+fm-1]+' – '+(+td)+' '+DR_MON3[+tm-1]+' '+ty;
+  return drFmt(f)+' – '+drFmt(t);
+}
+function drLabel(){
+  const f=drState.from, t=drState.to;
+  if(!f && !t) return 'All dates';
+  return drRange(f,t);
+}
+function drSync(){
+  document.getElementById('drLabel').textContent=drLabel();
+  const on=!!(drState.from||drState.to);
+  document.getElementById('drBtn').classList.toggle('active', on);
+  document.getElementById('drClear').classList.toggle('show', on);
+  document.querySelectorAll('#drField button').forEach(b=>b.classList.toggle('on', b.dataset.f===drState.field));
+}
+function drReset(){ drState={field:drState.field||'py', from:'', to:''}; drClose(); drSync(); }
+function drApplyRange(from,to){ drState.from=from; drState.to=to; drSync(); drawPpdTable(); }
+function drDatesWithData(){                                   // dates that have at least one PPD row -> dot
+  const s=new Set(); for(const r of lastPpd){ const d=drKey(r); if(d) s.add(d); } return s;
+}
+function drRenderCal(){
+  const y=drDraft.y, m=drDraft.m, grid=document.getElementById('drGrid');
+  document.getElementById('drMonth').value=String(m);
+  const ys=document.getElementById('drYear');
+  if(![...ys.options].some(o=>+o.value===y)){ const o=document.createElement('option'); o.value=y; o.textContent=y; ys.appendChild(o);
+    [...ys.options].sort((a,b)=>a.value-b.value).forEach(o=>ys.appendChild(o)); }
+  ys.value=String(y);
+  const first=new Date(y,m,1), lead=(first.getDay()+6)%7;   // Monday-first week
+  const today=drTodayIso(), data=drDatesWithData();
+  const a=drDraft.from, b=drDraft.to || (drDraft.from && drDraft.hover ? drDraft.hover : '');
+  const lo = a&&b ? (a<b?a:b) : a, hi = a&&b ? (a<b?b:a) : a;
+  let h=['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>'<div class="dow">'+d+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const dt=new Date(y,m,1-lead+i), iso=drIso(dt.getFullYear(),dt.getMonth(),dt.getDate());
+    const cls=['dr-day'];
+    if(dt.getMonth()!==m) cls.push('out');
+    if(iso===today) cls.push('today');
+    if(data.has(iso)) cls.push('dot');
+    if(lo && iso===lo) cls.push('s');
+    if(hi && iso===hi) cls.push('e');
+    if(lo && hi && iso>lo && iso<hi) cls.push('in');
+    h+='<button type="button" class="'+cls.join(' ')+'" data-d="'+iso+'" aria-label="'+drFmt(iso)+'"><span>'+dt.getDate()+'</span></button>';
+  }
+  grid.innerHTML=h;
+  const sel=document.getElementById('drSel'), ap=document.getElementById('drApply');
+  if(!drDraft.from){ sel.textContent='Pick a start date'; ap.disabled=true; }
+  else if(!drDraft.to){ sel.innerHTML='From <b>'+drFmt(drDraft.from)+'</b>'; ap.disabled=false; }
+  else { sel.innerHTML='<b>'+drRange(drDraft.from, drDraft.to)+'</b>'; ap.disabled=false; }
+}
+function drOpen(){
+  const pop=document.getElementById('drPop'), btn=document.getElementById('drBtn'), card=document.getElementById('ppdCard');
+  drDraft={from:drState.from, to:drState.to, hover:'', y:0, m:0};
+  const anchor=drState.from || (lastPpd.map(drKey).filter(Boolean).sort().pop()) || drTodayIso();   // open on the filter or the latest data
+  drDraft.y=+anchor.slice(0,4); drDraft.m=+anchor.slice(5,7)-1;
+  const ys=document.getElementById('drYear'); ys.innerHTML='';
+  const yrs=lastPpd.map(drKey).filter(Boolean).map(d=>+d.slice(0,4)); const tY=new Date().getFullYear();
+  const y0=Math.min(tY, ...(yrs.length?yrs:[tY]))-1, y1=Math.max(tY, ...(yrs.length?yrs:[tY]));
+  for(let y=y0;y<=y1;y++){ const o=document.createElement('option'); o.value=y; o.textContent=y; ys.appendChild(o); }
+  const b=btn.getBoundingClientRect(), c=card.getBoundingClientRect();
+  pop.style.left=Math.max(0, Math.min(b.left-c.left, c.width-450))+'px'; pop.style.top=(b.bottom-c.top)+'px';
+  pop.classList.add('show'); btn.classList.add('on'); btn.setAttribute('aria-expanded','true');
+  drRenderCal();
+}
+function drClose(){
+  const pop=document.getElementById('drPop'); if(!pop) return;
+  pop.classList.remove('show'); const btn=document.getElementById('drBtn'); btn.classList.remove('on'); btn.setAttribute('aria-expanded','false');
+}
+function drPreset(p){
+  const t=new Date(), Y=t.getFullYear(), M=t.getMonth(), last=(y,m)=>new Date(y,m+1,0).getDate();
+  const r={ thisMonth:[drIso(Y,M,1), drIso(Y,M,last(Y,M))],
+            lastMonth:(()=>{ const d=new Date(Y,M-1,1); return [drIso(d.getFullYear(),d.getMonth(),1), drIso(d.getFullYear(),d.getMonth(),last(d.getFullYear(),d.getMonth()))]; })(),
+            last3:(()=>{ const d=new Date(Y,M-2,1); return [drIso(d.getFullYear(),d.getMonth(),1), drIso(Y,M,last(Y,M))]; })(),
+            ytd:[drIso(Y,0,1), drTodayIso()],
+            lastYear:[drIso(Y-1,0,1), drIso(Y-1,11,31)],
+            all:['',''] }[p];
+  drApplyRange(r[0], r[1]); drClose();
+}
+(function wireDatePicker(){
+  const ms=document.getElementById('drMonth'); ms.innerHTML=DR_MON.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+  document.getElementById('drBtn').addEventListener('click', e=>{ e.stopPropagation();
+    document.getElementById('drPop').classList.contains('show') ? drClose() : drOpen(); });
+  document.getElementById('drClear').addEventListener('click', ()=>drApplyRange('',''));
+  document.getElementById('drField').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+    drState.field=b.dataset.f; drSync(); drawPpdTable(); if(document.getElementById('drPop').classList.contains('show')) drRenderCal(); });
+  document.getElementById('drPresets').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) drPreset(b.dataset.p); });
+  const shift=k=>{ const d=new Date(drDraft.y, drDraft.m+k, 1); drDraft.y=d.getFullYear(); drDraft.m=d.getMonth(); drRenderCal(); };
+  document.getElementById('drPrev').addEventListener('click', ()=>shift(-1));
+  document.getElementById('drNext').addEventListener('click', ()=>shift(1));
+  ms.addEventListener('change', ()=>{ drDraft.m=+ms.value; drRenderCal(); });
+  document.getElementById('drYear').addEventListener('change', e=>{ drDraft.y=+e.target.value; drRenderCal(); });
+  const grid=document.getElementById('drGrid');
+  grid.addEventListener('click', e=>{ const b=e.target.closest('.dr-day'); if(!b) return; const d=b.dataset.d;
+    if(!drDraft.from || drDraft.to){ drDraft.from=d; drDraft.to=''; }           // 1st click = start (or restart)
+    else { if(d<drDraft.from){ drDraft.to=drDraft.from; drDraft.from=d; } else drDraft.to=d; }   // 2nd click = end
+    drDraft.hover='';
+    if(b.classList.contains('out')){ drDraft.y=+d.slice(0,4); drDraft.m=+d.slice(5,7)-1; }
+    drRenderCal(); });
+  grid.addEventListener('mouseover', e=>{ const b=e.target.closest('.dr-day'); if(!b || !drDraft.from || drDraft.to) return;
+    if(drDraft.hover!==b.dataset.d){ drDraft.hover=b.dataset.d; drRenderCal(); } });
+  document.getElementById('drApply').addEventListener('click', ()=>{ drApplyRange(drDraft.from, drDraft.to||drDraft.from); drClose(); });
+  document.getElementById('drCancel').addEventListener('click', drClose);
+  document.getElementById('drPop').addEventListener('click', e=>e.stopPropagation());
+  document.addEventListener('click', drClose);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') drClose(); });
+})();
 
 
 /* ===================== Suite page switching ===================== */
