@@ -192,6 +192,26 @@
   .amort-share .k{ display:block; color:var(--teal-press); font-size:11.5px; font-weight:700; margin-top:2px }
   .amort-rec{ font-family:var(--mono); font-size:12.5px; color:var(--ink); display:flex; flex-direction:column; gap:4px }
   .amort-rec .line .m{ color:var(--mute) }
+  /* PPD invoices on PY documents (collapsible, default closed) */
+  .ppd-card{ display:none; padding:14px 18px; margin-bottom:22px }
+  .ppd-head{ display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  .ppd-toggle{ display:flex; align-items:center; gap:10px; background:none; border:none; padding:2px 0;
+    cursor:pointer; font:inherit; color:var(--ink); text-align:left; flex:1 }
+  .ppd-chev{ color:var(--mute); font-size:12px; display:inline-block; transition:transform .15s }
+  .ppd-card.open .ppd-chev{ transform:rotate(90deg) }
+  .ppd-tt{ font-weight:800; font-size:15px }
+  .ppd-count{ font-size:12px; font-weight:700; color:#1F4E66; background:#DDEBF7; border-radius:20px; padding:2px 10px }
+  .ppd-sub{ font-size:12.5px; color:var(--mute) }
+  .ppd-body{ display:none; margin-top:14px; overflow-x:auto; max-height:420px; overflow-y:auto;
+    border:1px solid var(--line); border-radius:9px }
+  .ppd-card.open .ppd-body{ display:block }
+  .ppd-table{ width:100%; border-collapse:collapse; font-size:13px }
+  .ppd-table th{ text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute);
+    font-weight:700; padding:9px 12px; border-bottom:1px solid var(--line); background:#FAFBFC; position:sticky; top:0 }
+  .ppd-table td{ padding:9px 12px; border-bottom:1px solid #EEF1F3; vertical-align:top }
+  .ppd-table tr:last-child td{ border-bottom:none }
+  .ppd-table .num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+  .ppd-empty{ padding:14px; color:var(--mute); font-size:13px; text-align:center }
   .pill{ display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700; padding:1px 6px;
     border-radius:5px; background:#DDEBF7; color:#1F4E66; margin-left:6px }
 
@@ -1669,7 +1689,7 @@ main{ padding:18px 0 64px }
   <div class="wrap">
     <p class="eyebrow">GREE Mexico</p>
     <h1>Reconciliation Suite</h1>
-    <p>Three month-end routines in one place &mdash; tie NCC expense entries to received CFDI invoices, tie the NCC bank journal to the bank statements, then cross-reference NCC documents against received CFDI by UUID to build the DIOT compliance report.</p>
+    <p>Four month-end routines in one place &mdash; tie NCC expense entries to received CFDI invoices, check that NCC settlement links clear the pending / uncollected VAT, tie the NCC bank journal to the bank statements, then cross-reference NCC documents against received CFDI by UUID to build the DIOT compliance report.</p>
   </div>
 </header>
 
@@ -1804,6 +1824,19 @@ main{ padding:18px 0 64px }
         </div>
       </div>
 
+      <div class="card ppd-card" id="ppdCard">
+        <div class="ppd-head">
+          <button type="button" class="ppd-toggle" id="ppdToggle" aria-expanded="false">
+            <span class="ppd-chev">&#9656;</span>
+            <span class="ppd-tt">PPD invoices on PY documents</span>
+            <span class="ppd-count" id="ppdCount">0</span>
+            <span class="ppd-sub">UUIDs on the PY file whose CFDI <b>M&eacute;todo Pago = PPD</b></span>
+          </button>
+          <button class="export" id="ppdExportBtn">Export to Excel</button>
+        </div>
+        <div class="ppd-body" id="ppdBody"></div>
+      </div>
+
       <div class="card tablecard" id="tableCard">
         <div style="padding:18px 18px 0">
           <div class="tablehead">
@@ -1853,13 +1886,13 @@ main{ padding:18px 0 64px }
           <p>Default: NCC <code>VATAmt(FC)</code> must equal CFDI <code>IVA</code> to the cent (summed per invoice within a record). Exception: for <code>Travel – Meals</code>, VAT equal to <b>8.5%</b> of the CFDI IVA (±0.01) is accepted — SAT allows only 8.5% deductible for meals within 50 km; if that pattern matches but <code>Material ≠ Travel – Meals</code> it still flags with <code>Meal ≤ 50 KM but incorrect material</code>.</p>
           <p style="margin-top:6px"><b>Fuel lines</b> (any line whose <code>Material</code> contains <code>Fuel</code>) use the prorated gas rule instead: <code>VATAmt(FC)</code> must equal <code>AmtIncl.VAT(OC) &times; IVA &divide; Total Original XML</code>. If it matches, the line passes; otherwise it reads <b>"Correct Gas VAT = …"</b> with the computed amount &mdash; the <b>CFDI</b> column shows the <code>IVA</code> and the <b>NCC</b> column shows the <code>AmtIncl.VAT(OC)</code>. Skipped for <code>PY</code> non-MXN lines (settled at the payment-date FX rate).</p></div>
         <div class="card check"><div class="num">Check 7</div><h4>Exchange rate</h4>
-          <p>Only when NCC <code>Currency</code> is not <code>MXN</code>: NCC <code>Ex.Rate</code> must equal CFDI <code>Tipo Cambio</code>. Skipped for <code>PY</code> payment documents, whose foreign-currency lines use the payment-date rate rather than the invoice rate.</p></div>
+          <p>Only when NCC <code>Currency</code> is not <code>MXN</code>: NCC <code>Ex.Rate</code> and CFDI <code>Tipo Cambio</code> are each rounded to <b>4 decimals</b> and must then be exactly equal &mdash; no other tolerance (e.g. <code>18.1235</code> vs <code>18.1234</code> is flagged). Skipped for <code>PY</code> payment documents, whose foreign-currency lines use the payment-date rate rather than the invoice rate.</p></div>
         <div class="card check"><div class="num">Check 8</div><h4>Withholding tax</h4>
-          <p>Runs per invoice, found by the NCC <code>UUID</code> in the CFDI file. If the CFDI <code>IVA Retenido + ISR Retenido &ne; 0</code> (the invoice carries withholding), the <code>WHTAmt(OC)</code> booked on that invoice&rsquo;s detail lines (summed within the record) must equal it &mdash; otherwise it is flagged, with the <b>CFDI</b> column showing the retained amount and the <b>NCC</b> column the booked <code>WHTAmt(OC)</code>. The <code>PresetWHTL0 Donot used</code> line is left out of the sum (NCC repeats the same <code>WHTAmt(OC)</code> on it). If the export has no <code>WHTAmt(OC)</code> column the check is skipped with a notice.</p></div>
+          <p>Runs per invoice, found by the NCC <code>UUID</code> in the CFDI file (found &amp; <code>Vigente</code>), in both directions: if the CFDI <code>IVA Retenido + ISR Retenido &ne; 0</code>, the <code>WHTAmt(OC)</code> booked on that invoice&rsquo;s detail lines (summed within the record) must equal it; if the CFDI has no withholding, no <code>WHTAmt(OC)</code> may be booked. Tolerance &plusmn;0.01. The <code>PresetWHTL0 Donot used</code> line is left out of the sum (NCC repeats the same <code>WHTAmt(OC)</code> on it); an amortized invoice is summed across all its records. Check 8 <b>still runs</b> on exempt suppliers, PY cash advances, all-<code>Non-Deductible Expense</code> groups and amortized invoices &mdash; only the reviewed whitelist skips it. <b>Not run on <code>PY</code> payment documents.</b> If the export has no <code>WHTAmt(OC)</code> column the check is skipped with a notice.</p></div>
         <div class="card check"><div class="num">Check 9</div><h4>Cash payment</h4>
           <p>Runs only for invoices whose CFDI <code>Total Original XML &gt; $2,000</code>. If the CFDI <code>Forma Pago = 01</code> (Efectivo / cash), the line is flagged <b>"Please verify payment method at first. If paid via cash, select 'Non-Deductible Expense' for payments &gt; $2,000"</b>; the <b>CFDI</b> column shows the <code>Forma de Pago</code> value and the <b>NCC</b> column is left blank. (Gasoline is no longer handled here &mdash; see Check 4.)</p></div>
         <div class="card check"><div class="num">Note</div><h4>Exemptions</h4>
-          <p>Skipped entirely: records whose supplier is <code>GREE AIRCONDITIONING MEXICO</code>, <code>CDMX GOV</code>, <code>MTY GOV</code>, <code>Northern GOV</code> or <code>Southern GOV</code> (salary / tax) or <code>MEXICO CUSTOMS</code> (Pedimento / customs fees); <code>PY</code> documents whose <code>PmtType</code> is <code>Cash Advance Payment</code> or <code>Cash Avance Return</code> (not invoice related); and any valid invoice (UUID found &amp; <code>Vigente</code>) whose lines in the record are all booked as <code>Non-Deductible Expense</code>, whatever the <code>Forma de Pago</code> &mdash; nothing is deducted, so month / gas / total / VAT / FX / cash checks are skipped. A <code>Non-Deductible Expense</code> line is still flagged if its invoice is not <code>Vigente</code>. The issuer-RFC check is also not run.</p></div>
+          <p>Skipped entirely: records whose supplier is <code>GREE AIRCONDITIONING MEXICO</code>, <code>CDMX GOV</code>, <code>MTY GOV</code>, <code>Northern GOV</code> or <code>Southern GOV</code> (salary / tax) or <code>MEXICO CUSTOMS</code> (Pedimento / customs fees); <code>PY</code> documents whose <code>PmtType</code> is <code>Cash Advance Payment</code> or <code>Cash Avance Return</code> (not invoice related); and any valid invoice (UUID found &amp; <code>Vigente</code>) whose lines in the record are all booked as <code>Non-Deductible Expense</code>, whatever the <code>Forma de Pago</code> &mdash; nothing is deducted, so month / gas / total / VAT / FX / cash checks are skipped. A <code>Non-Deductible Expense</code> line is still flagged if its invoice is not <code>Vigente</code>. The issuer-RFC check is also not run. <b>Exception:</b> the withholding check (Check 8) still runs on all of these; only the reviewed whitelist skips it.</p></div>
       </div>
       <div class="datebox">
         <b>About CFDI dates.</b> The <code>Emisión</code> column is a fixed <b>DD/MM/YYYY</b> (day-first) text format and is parsed directly &mdash; no per-file format detection. Only the year and month are used for the posting-month check.
@@ -2101,8 +2134,8 @@ main{ padding:18px 0 64px }
   <div class="instructions">
     <h3>How to use</h3>
     <ul class="step-list">
-      <li><div class="step-num">1</div><span>Export the monthly NCC Bank Journal (.xlsx) from your accounting system. Export the ICBC Bank Statement (.csv, UTF-16) and optionally the Santander Bank Statement (.csv, UTF-8) from each bank portal.</span></li>
-      <li><div class="step-num">2</div><span>Upload both the NCC Bank Journal and a Bank Statement — both are required. For the Bank Statement, upload either the ICBC file <strong>or</strong> the Santander file, not both at the same time. Uploading a second bank file will automatically clear the first.</span></li>
+      <li><div class="step-num">1</div><span>Export the monthly NCC Bank Journal (.xlsx) from your accounting system. Export the Bank Statement for the account you are reconciling from its bank portal: ICBC (.csv, UTF-16), Santander (.csv, UTF-8) or BBVA (.xlsx).</span></li>
+      <li><div class="step-num">2</div><span>Upload both the NCC Bank Journal and a Bank Statement — both are required. For the Bank Statement, upload <strong>one</strong> of the ICBC, Santander or BBVA files &mdash; only one at a time. Uploading another bank file automatically clears the previous one.</span></li>
       <li><div class="step-num">3</div><span>Click <strong>Run Reconciliation</strong>. The tool auto-detects formats, skips subtotal rows, sorts by amount, and compares line by line.</span></li>
       <li><div class="step-num">4</div><span>Preview the discrepancies on screen, then click <strong>Export to Excel</strong> to save the reconciliation report with two worksheets.</span></li>
       <li><div class="step-num">5</div><span>Yellow highlight = entry missing on one side. Green = matched. The Note column explains each discrepancy.</span></li>
@@ -2216,7 +2249,7 @@ main{ padding:18px 0 64px }
     <div class="instructions">
       <h3>How it works</h3>
       <ul class="step-list">
-        <li><div class="step-num">1</div><span>Upload all three workbooks (.xlsx): <strong>NCC AP &mdash; CA Reimbursement</strong>, <strong>NCC PY &mdash; Pmt Doc For SCM</strong>, and the <strong>Received CFDI</strong> file. Each card has its own <strong>Clear</strong> button to swap a single file without resetting the others.</span></li>
+        <li><div class="step-num">1</div><span>Upload all three files: the two NCC workbooks (.xlsx) &mdash; <strong>NCC AP &mdash; CA Reimbursement</strong> and <strong>NCC PY &mdash; Pmt Doc For SCM</strong> &mdash; and the <strong>Received CFDI</strong> file (.csv). Each card has its own <strong>Clear</strong> button to swap a single file without resetting the others.</span></li>
         <li><div class="step-num">2</div><span>The tool reads the itemized <code>bodys</code> detail table from each NCC file. A row is <strong>kept</strong> when <code>IVA (NCC) &ne; 0</code>, <em>or</em> when <code>IVA (NCC) = 0</code> <strong>and</strong> its <code>Material</code> is not <code>Non-Deductible Expense</code>. Also excluded are salary / payroll-tax rows &mdash; <code>Material</code> containing <code>Fixed Salary</code> (incl. <code>Net Salary</code>), <code>ISN Expense</code>, or <code>IMSS Expense</code>. A <code>Material = MX Import VAT</code> row is <strong>always kept</strong> regardless of those rules; its <code>IVA (NCC)</code> is taken from <code>AmtIncl.VAT(OC)</code> and its <code>Emisor RFC</code> is set to <code>Mexico Customs</code>. Rows are kept even when the UUID is a placeholder, a foreign/Pedimento number, or blank.</span></li>
         <li><div class="step-num">3</div><span>Each kept row is enriched from the CFDI file: when the UUID is a well-formed folio <strong>and</strong> is found in the CFDI, every other field (<code>Emisor RFC</code>, <code>Estatus</code>, <code>M&eacute;todo Pago</code>, <code>Base IVA 16/8/0/Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>) is taken from the CFDI, and a <code>Note</code> compares <code>IVA (NCC)</code> against the CFDI <code>IVA</code> (equal &rarr; blank; greater &rarr; <em>Wrong, please check AP/PY Doc</em> in red; less &rarr; <em>reimbursed below the invoice</em>). Otherwise the <code>UUID</code> column shows the value recorded in the NCC file <strong>together with its DocNo.</strong> (e.g. <code>26 16 3167 6015444 | PY-MX-2605-00183</code>) so the line stays traceable, and every CFDI-sourced field is left blank. The <code>Material</code> appears in its own dedicated first column.</span></li>
         <li><div class="step-num">4</div><span>Review the on-screen report &mdash; non-<code>Vigente</code> rows are tinted and <code>Note</code> warnings are highlighted &mdash; then click <strong>Export to Excel</strong> to export the report columns in sequence: <code>Material</code>, <code>IVA (NCC)</code>, <code>IVA Rate (NCC)</code>, <code>Emisor RFC</code>, <code>UUID</code>, <code>Estatus</code>, <code>M&eacute;todo Pago</code>, <code>Base IVA 16</code>, <code>Base IVA 8</code>, <code>Base IVA 0</code>, <code>Base IVA Exento</code>, <code>Descuento</code>, <code>IVA</code>, <code>IVA Retenido</code>, <code>ISR Retenido</code>, <code>Note</code>.</span></li>
@@ -2233,7 +2266,7 @@ main{ padding:18px 0 64px }
 <script>
 const WHT_CODE = 'PresetWHTL0 Donot used';
 let nccRows = null, cfdiRows = null;
-let lastErrors = [], lastSummary = null, lastDuplicates = [], lastAmortized = [];
+let lastErrors = [], lastSummary = null, lastDuplicates = [], lastAmortized = [], lastPpd = [];
 let whitelist = [];   // [{uuid, reason, reviewed}]  — the value may be a UUID or a DocNo.
 function approvedSets(){
   const uuids=new Set(), docnos=new Set();
@@ -2421,7 +2454,7 @@ function analyze(){
     main[seqOf(r[0])]={docno, docdate:at(r,mDate), reimb:at(r,mReimb),
       supplier:sup, aptype:String(at(r,mApType)||'').trim(), pmttype:pmt,
       voucherperiod:at(r,mVper), mainRow:i+1,
-      exempt: supExempt || pyExempt || docnoExempt};
+      exempt: supExempt || pyExempt || docnoExempt, docnoExempt};
   }
   const details=[];
   for(let i=bodyHdr+1;i<rows.length;i++){
@@ -2445,6 +2478,7 @@ function analyze(){
         cForma=col(['forma pago','forma de pago','formapago']),
         cDesc=col(['conceptos descripción','conceptos descripcion','concepto descripción','concepto descripcion','descripción','descripcion','conceptos','concepto']),
         cNombre=col(['emisor nombre','nombre emisor','emisornombre','nombre del emisor']),   // Emisor Nombre (issuer name)
+        cMoneda=col(['moneda']),                                                             // Moneda (currency of the invoice)
         cRfc=col(['emisor rfc','rfc emisor','emisorrfc']),                                   // Emisor RFC (issuer tax ID)
         cClaveProd=col(['conceptos claveprodserv sat','concepto claveprodserv sat','claveprodserv sat','claveprodserv']);  // Conceptos ClaveProdServ SAT (SAT product/service code)
   let cEstatus=col(['estatus','status']);
@@ -2473,6 +2507,7 @@ function analyze(){
       descripcion: cDesc>=0 ? String(r[cDesc]==null?'':r[cDesc]).trim() : '',       // Conceptos Descripción
       nombre: cNombre>=0 ? String(r[cNombre]==null?'':r[cNombre]).trim() : '',       // Emisor Nombre (issuer name)
       rfc: cRfc>=0 ? String(r[cRfc]==null?'':r[cRfc]).trim() : '',                   // Emisor RFC (issuer tax ID)
+      moneda: cMoneda>=0 ? String(r[cMoneda]==null?'':r[cMoneda]).trim() : '',      // Moneda (invoice currency)
       // Conceptos ClaveProdServ SAT — multi-concept invoices concatenate codes with "|", e.g. "78111808|80131800"
       claveProdServ: cClaveProd>=0 ? String(r[cClaveProd]==null?'':r[cClaveProd]).split('|').map(s=>s.trim()).filter(Boolean) : [],
       estatus: cEstatus>=0 ? String(r[cEstatus]==null?'':r[cEstatus]).trim() : ''   // CFDI column C (Estatus)
@@ -2504,7 +2539,7 @@ function analyze(){
     rec.vatPortion += parseNum(d.vatamt)||0;
     if(!isW && !rec.material && d.material) rec.material=String(d.material).trim();
   }
-  const duplicates=[], amortized=[], amortizedSeqs=new Set();
+  const duplicates=[], amortized=[], amortizedKeys=new Set();   // 'seq|UUID' of each amortized invoice in each record
   const near=(a,b,relTol)=>{ if(a===null||b===null) return false; const base=Math.max(Math.abs(b),1e-6); return Math.abs(a-b)/base<=relTol; };
 
   for(const nu in byU){
@@ -2553,7 +2588,7 @@ function analyze(){
                   material:String(r.material).trim()})),
                  periods, total, iva, note, metodo:cMetodo||'\u2014',
                  signals:{material:materialAmortizable, ppd:isPPD}};
-    if(isAmortized){ amortized.push(entry); recs.forEach(r=>amortizedSeqs.add(r.seq)); }
+    if(isAmortized){ amortized.push(entry); recs.forEach(r=>amortizedKeys.add(r.seq+'|'+nu)); }
     else duplicates.push(entry);
   }
 
@@ -2574,7 +2609,10 @@ function analyze(){
     return Number.isFinite(n) ? String(n).padStart(2,'0') : t;
   };
   const push=(o)=>errors.push({month:monthOf(o.seq), ...o});
-  const fxNear=(a,b)=>{ if(a===null||b===null) return false; const base=Math.max(Math.abs(b),1e-6); return Math.abs(a-b)/base<=0.001; };
+  // Exchange rates are compared after rounding both sides to 4 decimals (half-up); no other tolerance.
+  //   The tiny nudge keeps binary float noise (e.g. 18.12345 stored as 18.1234499…) from rounding the wrong way.
+  const fx4=(v)=> Math.round(v*10000 + (v>=0?1e-7:-1e-7));          // -> integer ten-thousandths
+  const fx4s=(v)=> (fx4(v)/10000).toFixed(4);
 
   // Pass A (per line): invalid UUID + withholding. Collect valid non-WHT lines into (seq|UUID) groups.
   const groups={};   // key -> {seq,docno,reimb,nu, lines:[]}
@@ -2621,7 +2659,7 @@ function analyze(){
   const VERIFY='Please verify the bank payment amount (reimbursed below the invoice)';
   for(const key in groups){
     const g=groups[key];
-    if(amortizedSeqs.has(g.seq)) continue;   // amortized across records: handled/relaxed separately
+    if(amortizedKeys.has(key)) continue;     // only the amortized invoice itself is relaxed; other invoices in the same record are checked normally
     const c=cfdi[g.nu];
     const mat=matLabel(g.lines);
     const base={seq:g.seq,row:g.lines[0].excelRow,docno:g.docno,reimb:g.reimb,material:mat,uuid:c.rawUuid,status:c.estatus};
@@ -2713,23 +2751,9 @@ function analyze(){
     // Check 7 — Exchange rate: only for non-MXN lines, and not for PY (those use the payment-date rate)
     if(cur && cur!=='MXN' && !isPY){
       const rate=parseNum(g.lines[0].exRate);
-      if(c.tipo===null || rate===null || !fxNear(rate,c.tipo))
-        push({...base,check:'fx',reason:'Exchange rate does not match Tipo Cambio ('+cur+')',
-              cfdi:(c.tipo===null?'(no Tipo Cambio)':String(c.tipo)),ncc:(rate===null?'(blank)':String(rate))});
-    }
-
-    // Check 8 — Withholding tax. If the CFDI carries withholding (IVA Retenido + ISR Retenido ≠ 0),
-    //   the WHTAmt(OC) booked on this invoice's detail lines (summed within the record) must equal it.
-    //   The 'PresetWHTL0 Donot used' line is excluded from the sum: NCC repeats the same WHTAmt(OC)
-    //   on it, so including it would double-count. Skipped (with a notice) if WHTAmt(OC) wasn't exported.
-    const ret = Math.round(((c.ivaR||0)+(c.isrR||0))*100)/100;
-    if(bWhtAmt>=0 && cents(ret)!==0){
-      const sumWht = g.lines.filter(l=>String(l.vatcode||'').trim()!==WHT_CODE)
-                            .reduce((a,l)=>a+(parseNum(l.whtamt)||0),0);
-      if(Math.abs(cents(sumWht)-cents(ret))>1)
-        push({...base,check:'wht',
-              reason:'WHTAmt(OC) must equal IVA Retenido + ISR Retenido',
-              cfdi:money(ret), ncc:money(sumWht)});
+      if(c.tipo===null || rate===null || fx4(rate)!==fx4(c.tipo))
+        push({...base,check:'fx',reason:'Exchange rate does not match Tipo Cambio ('+cur+', compared at 4 decimals)',
+              cfdi:(c.tipo===null?'(no Tipo Cambio)':fx4s(c.tipo)),ncc:(rate===null?'(blank)':fx4s(rate))});
     }
 
     // Check 9 — Cash payment: only for invoices over $2,000, flag when Forma Pago = 01 (Efectivo / cash).
@@ -2741,15 +2765,75 @@ function analyze(){
     }
   }
 
+  // Check 8 — Withholding tax (standalone pass, both directions).
+  //   For every detail line whose UUID is found in the CFDI and is Vigente:
+  //     · CFDI IVA Retenido + ISR Retenido ≠ 0 -> the WHTAmt(OC) booked for that invoice must equal it;
+  //     · CFDI withholding = 0                 -> no WHTAmt(OC) may be booked for that invoice.
+  //   WHTAmt(OC) is summed per record + invoice; the 'PresetWHTL0 Donot used' line is excluded
+  //   (NCC repeats the same WHTAmt(OC) on it). An amortized invoice is summed across all its records.
+  //   Runs even where the other checks are exempted (exempt supplier, PY cash advance, all
+  //   Non-Deductible, amortized) — the obligation to withhold doesn't depend on deductibility.
+  //   Only the reviewed whitelist (UUID / DocNo.) still skips it.
+  if(bWhtAmt>=0){
+    const amortU=new Set(amortized.map(a=>a.uuid));
+    const wg={};   // key -> {seq,docnos:Set,nu,sum,lines,firstRow,material,recs:Set}
+    for(const d of details){
+      const m=main[d.seq]||{};
+      if(String(m.docno||'').trim().toUpperCase().startsWith('PY')) continue;   // PY documents: Check 8 not applicable
+      if(m.docnoExempt) continue;                              // whitelisted DocNo.
+      const nu=normUuid(d.uuidRaw);
+      if(approved.uuids.has(nu)) continue;                     // whitelisted UUID
+      const c=cfdi[nu]; if(!c) continue;                       // not in CFDI: nothing to compare against
+      if(cfdiHasStatus && !/^vigente$/i.test(String(c.estatus||'').trim())) continue;   // already flagged by Check 2
+      const key = amortU.has(nu) ? ('A|'+nu) : (d.seq+'|'+nu);
+      if(!wg[key]) wg[key]={seq:d.seq, nu, sum:0, row:d.excelRow, material:'', recs:new Set()};
+      const g=wg[key]; g.recs.add(d.seq);
+      if(String(d.vatcode||'').trim()===WHT_CODE) continue;   // PresetWHT line: same amount repeated
+      g.sum += parseNum(d.whtamt)||0;
+      if(!g.material && d.material) g.material=String(d.material).trim();
+    }
+    for(const key in wg){
+      const g=wg[key], c=cfdi[g.nu], m=main[g.seq]||{};
+      const ret=Math.round(((c.ivaR||0)+(c.isrR||0))*100)/100;
+      if(Math.abs(cents(g.sum)-cents(ret))<=1) continue;
+      const multi = g.recs.size>1 ? ' (amortized \u2014 summed across '+g.recs.size+' records)' : '';
+      push({seq:g.seq, row:g.row, docno:m.docno||'', reimb:m.reimb, material:g.material,
+            check:'wht',
+            reason:(cents(ret)!==0 ? 'WHTAmt(OC) must equal IVA Retenido + ISR Retenido'
+                                   : 'CFDI has no withholding, but WHTAmt(OC) is booked')+multi,
+            cfdi:money(ret), ncc:money(g.sum), uuid:c.rawUuid, status:c.estatus});
+    }
+  }
+
   // Non-blocking notices: checks that could not run because an optional column was not exported.
   const notices=[];
-  if(bWhtAmt<0)
+  // Only relevant when the file holds non-PY records (Check 8 does not apply to PY documents).
+  const hasNonPY=Object.values(main).some(m=>!String(m.docno||'').trim().toUpperCase().startsWith('PY'));
+  if(bWhtAmt<0 && hasNonPY)
     notices.push('The <b>WHTAmt(OC)</b> column was not found in the NCC export, so the withholding check (Check 8) did not run. Re-export the NCC file with the <b>WHTAmt(OC)</b> field selected to enable it.');
+
+  // PPD list (informational, not an error): every UUID on a PY document whose CFDI Método Pago = PPD.
+  //   One row per PY No. + UUID. PY No. and UUID come from the PY file; everything else from the CFDI.
+  //   Listed regardless of exemptions / whitelist / Estatus — it is a reference list, not a check.
+  const ppd=[], ppdSeen=new Set();
+  let hasPY=false;
+  for(const d of details){
+    const m=main[d.seq]||{};
+    const docU=String(m.docno||'').trim().toUpperCase();
+    if(!docU.startsWith('PY')) continue;
+    hasPY=true;
+    const nu=normUuid(d.uuidRaw), c=cfdi[nu];
+    if(!c || c.metodo!=='PPD') continue;
+    const key=docU+'|'+nu; if(ppdSeen.has(key)) continue; ppdSeen.add(key);
+    ppd.push({pyno:String(m.docno||'').trim(), uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
+              estatus:String(c.estatus||'').trim(), rfc:c.rfc, nombre:c.nombre, moneda:c.moneda, total:c.total});
+  }
+  ppd.sort((a,b)=>a.pyno.localeCompare(b.pyno,undefined,{numeric:true}) || a.uuid.localeCompare(b.uuid));
 
   const summary={records:Object.keys(main).length, lines:details.length, invoices:invCount,
                  errors:errors.length, duplicates:duplicates.length, amortized:amortized.length,
                  byCheck:errors.reduce((a,e)=>{a[e.check]=(a[e.check]||0)+1;return a;},{})};
-  return {errors, notices, duplicates, amortized, summary};
+  return {errors, notices, duplicates, amortized, summary, ppd, hasPY};
 }
 
 /* ---------- rendering ---------- */
@@ -2770,6 +2854,7 @@ function reimbDisplay(v){
 function render(res){
   lastErrors=res.errors; lastSummary=res.summary;
   lastDuplicates=res.duplicates||[]; lastAmortized=res.amortized||[];
+  renderPpd(res);
   const s=res.summary;
   document.getElementById('sRecords').textContent=s.records;
   document.getElementById('sLines').textContent=s.lines;
@@ -2785,7 +2870,7 @@ function render(res){
     c.innerHTML=`<span class="dot" style="background:${color}"></span>${label} <b>${n}</b>`; bd.appendChild(c); };
   if(s.duplicates>0) chip('#B23A2E','Possible duplicates', s.duplicates);
   if(s.amortized>0)  chip('#156C63','Amortized invoices', s.amortized);
-  for(const k of ['uuid','month','gasmat','total','iva','fx','wht']){
+  for(const k of ['uuid','month','gasmat','total','iva','fx','wht','cash']){
     if(!s.byCheck[k]) continue;
     chip(CHECK_META[k].color, CHECK_META[k].label, s.byCheck[k]);
   }
@@ -3271,6 +3356,46 @@ document.getElementById('runBtn').addEventListener('click', async ()=>{
 });
 document.getElementById('exportBtn').addEventListener('click', exportXlsx);
 
+/* ---------- PPD invoices on PY documents ---------- */
+function escHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderPpd(res){
+  lastPpd=res.ppd||[];
+  const card=document.getElementById('ppdCard');
+  card.classList.remove('open');                              // default collapsed on every run
+  document.getElementById('ppdToggle').setAttribute('aria-expanded','false');
+  if(!res.hasPY){ card.style.display='none'; return; }        // AP-only file: no PY documents, panel hidden
+  card.style.display='block';
+  document.getElementById('ppdCount').textContent=lastPpd.length;
+  document.getElementById('ppdExportBtn').disabled=!lastPpd.length;
+  const body=document.getElementById('ppdBody');
+  if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
+  body.innerHTML='<table class="ppd-table"><thead><tr><th>PY No.</th><th>UUID</th><th>Estatus</th><th>RFC</th><th>Emisor Nombre</th>'+
+    '<th>Currency</th><th class="num">Amt incl. IVA</th></tr></thead><tbody>'+
+    lastPpd.map(r=>{ const cx=/^cancel/i.test(r.estatus);   // Cancelado / Cancelada / Cancelled -> red badge + tinted row
+      const st = r.estatus ? (cx ? '<span class="badge b-cancel">'+escHtml(r.estatus)+'</span>' : escHtml(r.estatus)) : '\u2014';
+      return '<tr'+(cx?' class="row-cancel"':'')+'><td class="docno">'+escHtml(r.pyno)+'</td><td class="uuid-v">'+escHtml(r.uuid)+'</td>'+
+      '<td class="status-v">'+st+'</td>'+
+      '<td class="mono">'+escHtml(r.rfc||'\u2014')+'</td><td>'+escHtml(r.nombre||'\u2014')+'</td>'+
+      '<td class="mono">'+escHtml(r.moneda||'\u2014')+'</td><td class="num mono">'+money(r.total)+'</td></tr>'; }).join('')+
+    '</tbody></table>';
+}
+function exportPpd(){
+  if(!lastPpd.length) return;
+  const aoa=[['PY No.','UUID','Estatus','RFC','Emisor Nombre','Currency','Amt incl. IVA']];
+  for(const r of lastPpd) aoa.push([r.pyno, r.uuid, r.estatus||'', r.rfc||'', r.nombre||'', r.moneda||'', r.total==null?'':Math.round(r.total*100)/100]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[{wch:20},{wch:40},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16}];
+  for(let i=1;i<aoa.length;i++){ const c=ws[XLSX.utils.encode_cell({r:i,c:6})]; if(c && typeof c.v==='number') c.z='#,##0.00'; }
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PPD invoices');
+  const now=new Date(), stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0');
+  XLSX.writeFile(wb, 'PY_PPD_invoices_'+stamp+'.xlsx');
+}
+document.getElementById('ppdToggle').addEventListener('click', ()=>{
+  const card=document.getElementById('ppdCard'), open=card.classList.toggle('open');
+  document.getElementById('ppdToggle').setAttribute('aria-expanded', open?'true':'false');
+});
+document.getElementById('ppdExportBtn').addEventListener('click', exportPpd);
+
 
 /* ===================== Suite page switching ===================== */
 function showStep(step){
@@ -3283,7 +3408,7 @@ function showStep(step){
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
-/* ===================== Bank Reconciliation (step 2) ===================== */
+/* ===================== Bank Reconciliation (step 3) ===================== */
 
 let nccFile = null, bankFileIcbc = null, bankFileSan = null, bankFileBbva = null;
 let inflowData = [], outflowData = [];
@@ -4074,7 +4199,7 @@ function downloadXlsx() {
   XLSX.writeFile(wb, `Bank_Reconciliation_${stamp}.xlsx`);
 }
 
-/* ===================== DIOT Creation (step 3) ===================== */
+/* ===================== DIOT Creation (step 4) ===================== */
 /* Reuses shared helpers already defined above: readWorkbook, pickNccRows,
    pickCfdiRows, sheetToRows, normUuid, isUuidFormat, parseNum, isSeq,
    leadText, headerNorm, isBlank, money. */
