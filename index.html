@@ -220,6 +220,11 @@
   .ppd-table .p-val{ margin-left:6px; font-family:var(--mono); font-size:13px; font-weight:700; color:var(--ink) }
   .ppd-table .p-count{ margin-left:10px; font-size:11px; font-weight:700; color:var(--mute) }
   .ppd-table .p-hidden{ display:none }
+  /* PPD list column sizing: PY No. / Reimb. / date on one line; employee and UUID wrap to at most two lines */
+  .ppd-table .p-nowrap{ white-space:nowrap }
+  .ppd-table .p-emp{ width:21ch; white-space:normal; overflow-wrap:break-word }
+  .ppd-table .p-uuid{ width:20ch; font-family:var(--mono); font-size:11.5px; color:var(--ink-2);
+    word-break:normal; overflow-wrap:anywhere }     /* breaks at a hyphen near the middle -> 2 lines */
   .ppd-empty{ padding:14px; color:var(--mute); font-size:13px; text-align:center }
   .pill{ display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700; padding:1px 6px;
     border-radius:5px; background:#DDEBF7; color:#1F4E66; margin-left:6px }
@@ -3473,11 +3478,11 @@ function renderPpd(res){
     const cx=/^cancel/i.test(r.estatus);                        // Cancelado / Cancelada / Cancelled -> red badge + tinted row
     const st = r.estatus ? (cx ? '<span class="badge b-cancel">'+escHtml(r.estatus)+'</span>' : escHtml(r.estatus)) : '—';
     html+='<tr data-pgrp="'+escHtml(r.month)+'"'+(cx?' class="row-cancel"':'')+'>'+
-      '<td class="docno">'+escHtml(r.pyno)+'</td>'+
-      '<td class="reimb">'+escHtml(reimbDisplay(r.reimb))+'</td>'+
-      '<td>'+escHtml(r.employee||'—')+'</td>'+
-      '<td class="mono">'+escHtml(r.invDate||'—')+'</td>'+
-      '<td class="uuid-v">'+escHtml(r.uuid)+'</td>'+
+      '<td class="docno p-nowrap">'+escHtml(r.pyno)+'</td>'+
+      '<td class="reimb p-nowrap">'+escHtml(reimbDisplay(r.reimb))+'</td>'+
+      '<td><div class="p-emp">'+escHtml(r.employee||'—')+'</div></td>'+
+      '<td class="mono p-nowrap">'+escHtml(r.invDate||'—')+'</td>'+
+      '<td><div class="p-uuid">'+escHtml(r.uuid)+'</div></td>'+
       '<td class="status-v">'+st+'</td>'+
       '<td class="mono">'+escHtml(r.rfc||'—')+'</td><td>'+escHtml(r.nombre||'—')+'</td>'+
       '<td class="mono">'+escHtml(r.moneda||'—')+'</td><td class="num mono">'+money(r.totalOC)+'</td><td class="num mono">'+money(r.total)+'</td>'+
