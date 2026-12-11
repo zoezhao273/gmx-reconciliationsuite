@@ -2890,7 +2890,7 @@ function analyze(){
               reimb:String(m.reimb==null?'':m.reimb).trim(), employee:m.employee||'',
               invDate:String(c.emis==null?'':c.emis).trim(),            // CFDI Emisión, dd/mm/yyyy as exported
               uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
-              estatus:String(c.estatus||'').trim(), totalOC:c.totalXml, iva:c.iva, ivaR:c.ivaR, isrR:c.isrR, rfc:c.rfc, nombre:c.nombre, moneda:c.moneda, total:c.total});
+              estatus:String(c.estatus||'').trim(), metodo:c.metodo||'', totalOC:c.totalXml, iva:c.iva, ivaR:c.ivaR, isrR:c.isrR, rfc:c.rfc, nombre:c.nombre, moneda:c.moneda, total:c.total});
   }
   ppd.sort((a,b)=>(a.month===''?1:0)-(b.month===''?1:0) || a.month.localeCompare(b.month)
                  || a.pyno.localeCompare(b.pyno,undefined,{numeric:true}) || a.uuid.localeCompare(b.uuid));
@@ -3463,14 +3463,14 @@ function renderPpd(res){
   if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
   const cnt={}; lastPpd.forEach(r=>{ cnt[r.month]=(cnt[r.month]||0)+1; });
   let html='<table class="ppd-table"><thead><tr><th>PY No.</th><th>ReimbursementNo.</th><th>Resp.Employee</th>'+
-    '<th>Invoice Date</th><th>UUID</th><th>Estatus</th><th>RFC</th><th>Emisor Nombre</th>'+
+    '<th>Emisi&oacute;n</th><th>UUID</th><th>Estatus</th><th>M&eacute;todo Pago</th><th>RFC</th><th>Emisor Nombre</th>'+
     '<th>Currency</th><th class="num">Amt incl. IVA</th><th class="num">Amt incl. IVA (MXN)</th>'+
     '<th class="num">IVA (MXN)</th><th class="num">IVA Retenido (MXN)</th><th class="num">ISR Retenido (MXN)</th></tr></thead><tbody>';
   let prev=null;
   for(const r of lastPpd){
     if(r.month!==prev){                                         // collapsible month header (expanded by default)
       prev=r.month;
-      html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="14">'+
+      html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="15">'+
         '<span class="p-caret">▾</span><span class="p-label">Month</span>'+
         '<span class="p-val">'+(r.month===''?'— Unassigned':escHtml(r.month))+'</span>'+
         '<span class="p-count">'+cnt[r.month]+(cnt[r.month]===1?' invoice':' invoices')+'</span></td></tr>';
@@ -3484,6 +3484,7 @@ function renderPpd(res){
       '<td class="mono p-nowrap">'+escHtml(r.invDate||'—')+'</td>'+
       '<td><div class="p-uuid">'+escHtml(r.uuid)+'</div></td>'+
       '<td class="status-v">'+st+'</td>'+
+      '<td class="mono p-nowrap">'+escHtml(r.metodo||'—')+'</td>'+
       '<td class="mono">'+escHtml(r.rfc||'—')+'</td><td>'+escHtml(r.nombre||'—')+'</td>'+
       '<td class="mono">'+escHtml(r.moneda||'—')+'</td><td class="num mono">'+money(r.totalOC)+'</td><td class="num mono">'+money(r.total)+'</td>'+
       '<td class="num mono">'+money(r.iva)+'</td><td class="num mono">'+money(r.ivaR)+'</td><td class="num mono">'+money(r.isrR)+'</td></tr>';
@@ -3507,17 +3508,17 @@ function dmyToSerial(t){
 }
 function exportPpd(){
   if(!lastPpd.length) return;
-  const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Invoice Date','UUID','Estatus','RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
+  const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Emisión','UUID','Estatus','Método Pago','RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
   for(const r of lastPpd){
     const ser=dmyToSerial(r.invDate);
     aoa.push([r.month, r.pyno, reimbDisplay(r.reimb)==='—'?'':r.reimb, r.employee||'', ser!=null?ser:(r.invDate||''),
-              r.uuid, r.estatus||'', r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
+              r.uuid, r.estatus||'', r.metodo||'', r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
   }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:9},{wch:20},{wch:18},{wch:28},{wch:12},{wch:40},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16},{wch:19},{wch:13},{wch:18},{wch:18}];
+  ws['!cols']=[{wch:9},{wch:20},{wch:18},{wch:28},{wch:12},{wch:40},{wch:12},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16},{wch:19},{wch:13},{wch:18},{wch:18}];
   for(let i=1;i<aoa.length;i++){
     const d=ws[XLSX.utils.encode_cell({r:i,c:4})];  if(d && typeof d.v==='number') d.z='dd/mm/yyyy';
-    for(let c=10;c<=14;c++){ const a=ws[XLSX.utils.encode_cell({r:i,c})]; if(a && typeof a.v==='number') a.z='#,##0.00'; }
+    for(let c=11;c<=15;c++){ const a=ws[XLSX.utils.encode_cell({r:i,c})]; if(a && typeof a.v==='number') a.z='#,##0.00'; }
   }
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:aoa[0].length-1}})};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PPD invoices');
