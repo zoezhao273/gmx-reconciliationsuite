@@ -211,6 +211,15 @@
   .ppd-table td{ padding:9px 12px; border-bottom:1px solid #EEF1F3; vertical-align:top }
   .ppd-table tr:last-child td{ border-bottom:none }
   .ppd-table .num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+  .ppd-table .p-group-head{ cursor:pointer }
+  .ppd-table .p-group-head > td{ background:#F4F7F9; padding:8px 12px; border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line); white-space:nowrap; position:sticky; top:33px; z-index:1 }
+  .ppd-table .p-group-head:hover > td{ background:#EDF2F5 }
+  .ppd-table .p-caret{ display:inline-block; width:14px; color:var(--mute); font-size:10px; text-align:center }
+  .ppd-table .p-label{ margin-left:6px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute) }
+  .ppd-table .p-val{ margin-left:6px; font-family:var(--mono); font-size:13px; font-weight:700; color:var(--ink) }
+  .ppd-table .p-count{ margin-left:10px; font-size:11px; font-weight:700; color:var(--mute) }
+  .ppd-table .p-hidden{ display:none }
   .ppd-empty{ padding:14px; color:var(--mute); font-size:13px; text-align:center }
   .pill{ display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700; padding:1px 6px;
     border-radius:5px; background:#DDEBF7; color:#1F4E66; margin-left:6px }
@@ -1824,6 +1833,22 @@ main{ padding:18px 0 64px }
         </div>
       </div>
 
+      <div class="card amort-panel" id="instPanel">
+        <div class="amort-head">
+          <span class="amort-mark">&#8645;</span>
+          <div>
+            <h3>PPD instalment payments &mdash; expected</h3>
+            <p>A <b>PPD</b> invoice (CFDI <b>M&eacute;todo Pago</b>) paid across several PY documents. As long as the payments add up to no more than the invoice&rsquo;s <code>Total Original XML</code>, this is a normal instalment plan: the per-document total / VAT checks are skipped for these PY lines and nothing is reported as an error. Listed for visibility, with the amount still unpaid.</p>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="amort-table">
+            <thead><tr><th>UUID</th><th>Invoice (CFDI)</th><th>Payments (PY)</th><th>Paid / Remaining</th></tr></thead>
+            <tbody id="instBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card ppd-card" id="ppdCard">
         <div class="ppd-head">
           <button type="button" class="ppd-toggle" id="ppdToggle" aria-expanded="false">
@@ -1871,7 +1896,7 @@ main{ padding:18px 0 64px }
       <div class="ref-body">
       <div class="checks">
         <div class="card check"><div class="num">Check 1</div><h4>Duplicate UUIDs</h4>
-          <p>Runs first. When a real UUID appears on more than one record, it tells two cases apart automatically: equal partial shares that sum within the invoice total (or a <code>Bank Charges</code> item, <code>PPD</code> payment) are treated as an <b>amortized invoice</b> &mdash; expected, with total/VAT/month relaxed. Full-amount repeats are flagged as <b>possible duplicate reimbursement</b>. Placeholder UUIDs (<code>-</code>, <code>NA</code>, free text for no-invoice items) and repeats within one record are never counted as duplicates.</p></div>
+          <p>Runs first. When a real UUID appears on more than one record, it tells two cases apart automatically: equal partial shares that sum within the invoice total (or a <code>Bank Charges</code> item) are treated as an <b>amortized invoice</b> &mdash; expected, with total/VAT/month relaxed for that invoice only. Full-amount repeats are flagged as <b>possible duplicate reimbursement</b>. <b>PPD rule:</b> a <code>PPD</code> invoice (CFDI <code>M&eacute;todo Pago</code>) paid across <b>several PY documents</b> is an instalment plan &mdash; if the payments add up to &le; <code>Total Original XML</code> it is listed in the <i>PPD instalment payments</i> panel (expected, not an error) and the per-document total / VAT checks are skipped for those lines; if they add up to more, one <b>Total mismatch</b> is raised (overpaid / possible duplicate payment). A PPD invoice on a single PY document is checked normally. Placeholder UUIDs (<code>-</code>, <code>NA</code>, free text for no-invoice items) and repeats within one record are never counted as duplicates.</p></div>
         <div class="card check"><div class="num">Check 2</div><h4>Valid UUID</h4>
           <p>A UUID is valid only when it satisfies <b>both</b> conditions: (1) it <b>exists</b> in the CFDI file, and (2) the matched invoice's <code>Estatus</code> is exactly <code>Vigente</code>. A stray <code>:</code> prefix, spaces, or unusual dashes are tolerated; anything still unmatched is flagged as <b>not found</b>. If the UUID is found but its status is not <code>Vigente</code> (e.g. <code>Cancelado</code>), the line is flagged &mdash; the <b>CFDI</b> column shows the actual status and the <b>NCC</b> column shows the UUID &mdash; and all downstream checks (gas / total / VAT / FX / withholding / cash) are skipped because the invoice is already invalid. A line whose <code>Material</code> contains <code>Non-Deductible Expense</code> is exempt from the <b>not-found</b> case &mdash; these legitimately may have no CFDI; a non-<code>Vigente</code> status is flagged regardless of material. If the CFDI file carries no status at all, the Vigente sub-check is silently skipped.</p></div>
         <div class="card check"><div class="num">Check 3</div><h4>Posting month</h4>
@@ -2266,7 +2291,7 @@ main{ padding:18px 0 64px }
 <script>
 const WHT_CODE = 'PresetWHTL0 Donot used';
 let nccRows = null, cfdiRows = null;
-let lastErrors = [], lastSummary = null, lastDuplicates = [], lastAmortized = [], lastPpd = [];
+let lastErrors = [], lastSummary = null, lastDuplicates = [], lastAmortized = [], lastPpd = [], lastInst = [];
 let whitelist = [];   // [{uuid, reason, reviewed}]  — the value may be a UUID or a DocNo.
 function approvedSets(){
   const uuids=new Set(), docnos=new Set();
@@ -2413,7 +2438,8 @@ function analyze(){
         mSup=pick(mainMap,['supplier','\u4f9b\u5e94\u5546']),          // 'Supplier' (AP) or '供应商' (PY)
         mApType=pick(mainMap,['a/ptype','aptype']),                    // AP doc type
         mPmtType=pick(mainMap,['pmttype']),                            // PY payment type
-        mVper=pick(mainMap,['voucherperiod']);                         // '* VoucherPeriod' (mm) — accounting period
+        mVper=pick(mainMap,['voucherperiod']),
+        mEmp=pick(mainMap,['resp.employee','respemployee']);           // Resp.Employee (PPD list)                         // '* VoucherPeriod' (mm) — accounting period
   const bCur=pick(bodyMap,['currency']), bRate=pick(bodyMap,['ex.rate','exrate']),
         bIncl=pick(bodyMap,['amtincl.vat(oc)','amtinclvat(oc)']), bVatCode=pick(bodyMap,['vatcode']),
         bUuid=pick(bodyMap,['uuid']), bMat=pick(bodyMap,['material']),
@@ -2453,7 +2479,7 @@ function analyze(){
     const docnoExempt=approved.docnos.has(docU);                          // approved DocNo. on the whitelist
     main[seqOf(r[0])]={docno, docdate:at(r,mDate), reimb:at(r,mReimb),
       supplier:sup, aptype:String(at(r,mApType)||'').trim(), pmttype:pmt,
-      voucherperiod:at(r,mVper), mainRow:i+1,
+      voucherperiod:at(r,mVper), employee:String(at(r,mEmp)||'').trim(), mainRow:i+1,
       exempt: supExempt || pyExempt || docnoExempt, docnoExempt};
   }
   const details=[];
@@ -2540,6 +2566,7 @@ function analyze(){
     if(!isW && !rec.material && d.material) rec.material=String(d.material).trim();
   }
   const duplicates=[], amortized=[], amortizedKeys=new Set();   // 'seq|UUID' of each amortized invoice in each record
+  const installments=[], ppdOver=[], installKeys=new Set();     // PPD invoices paid across several PY documents
   const near=(a,b,relTol)=>{ if(a===null||b===null) return false; const base=Math.max(Math.abs(b),1e-6); return Math.abs(a-b)/base<=relTol; };
 
   for(const nu in byU){
@@ -2553,6 +2580,21 @@ function analyze(){
     const cMetodo = c ? (c.metodo||'') : '';
     const materialAmortizable = recs.every(r=>String(r.material).toLowerCase().includes(AMORTIZABLE_MATERIAL));
     const isPPD = cMetodo==='PPD';
+
+    // PPD invoice paid across several PY documents = instalment payments (Check 1, PPD rule).
+    //   Sum of the PY payments <= invoice total -> expected, listed in the PPD instalments panel;
+    //   per-document total / VAT checks are skipped for these PY lines.
+    //   Sum > invoice total -> one error (overpaid / possible duplicate payment).
+    const allPY = recs.every(r=>String(r.docno||'').trim().toUpperCase().startsWith('PY'));
+    if(c && isPPD && allPY){
+      const paid = Math.round(portions.reduce((a,b)=>a+(b||0),0)*100)/100;
+      const inst = {uuid:nu, rawUuid:c.rawUuid, nombre:c.nombre, rfc:c.rfc, moneda:c.moneda,
+                    total:c.totalXml, paid, remaining:Math.round((c.totalXml-paid)*100)/100,
+                    records:recs.map(r=>({seq:r.seq, docno:r.docno, reimb:r.reimb, portion:r.portion, docdate:r.docdate}))};
+      recs.forEach(r=>installKeys.add(r.seq+'|'+nu));
+      if(cents(paid) <= cents(c.totalXml)) installments.push(inst); else ppdOver.push(inst);
+      continue;
+    }
 
     let isAmortized=false, periods=null, note='';
     if(c){
@@ -2582,6 +2624,7 @@ function analyze(){
     } else {
       note = 'Shared UUID is not found in the CFDI file.';
     }
+    if(!isAmortized && !note) note = 'Same invoice recorded on several records with different amounts \u2014 review for double reimbursement.';
 
     const entry={uuid:nu, records:recs.map(r=>({seq:r.seq, docno:r.docno, reimb:r.reimb,
                   portion:r.portion, metodo:cMetodo||'\u2014',
@@ -2723,7 +2766,8 @@ function analyze(){
     }
 
     // Check 5 — Total amount: NCC AmtIncl.VAT(OC) vs CFDI Total Original XML, exact to the cent. Split summed first.
-    if(!mealsPartial && cents(sumAmt)!==cents(c.totalXml)){
+    const isInstalment = installKeys.has(key);   // PPD paid across several PY docs: judged on the sum, not per document
+    if(!mealsPartial && !isInstalment && cents(sumAmt)!==cents(c.totalXml)){
       const below = cents(c.totalXml)>cents(sumAmt);
       push({...base,check:'total',
             reason: mealsMislabel ? MEAL_MISLABEL : (below ? VERIFY : 'Total amount does not match Total Original XML'),
@@ -2732,7 +2776,7 @@ function analyze(){
 
     // Check 6 — VAT amount. Fuel lines use the prorated Gas-VAT formula; everything else exact to the cent.
     //   Skipped for PY foreign-currency lines (settled at the payment-date FX rate).
-    if(!mealsPartial && !pyForeign){
+    if(!mealsPartial && !pyForeign && !isInstalment){
       if(matHasFuel && c.totalXml>0){
         // Gas VAT: deductible VAT must equal AmtIncl.VAT(OC) × IVA ÷ Total Original XML.
         const expected = sumAmt * c.iva / c.totalXml;
@@ -2763,6 +2807,16 @@ function analyze(){
             reason:"Please verify payment method at first. If paid via cash, select 'Non-Deductible Expense' for payments > $2,000",
             cfdi:formaVal, ncc:''});
     }
+  }
+
+  // Check 1 (PPD rule) — instalments on several PY docs that add up to more than the invoice: one error,
+  //   attached to the latest PY record so it groups under that payment's month.
+  for(const g of ppdOver){
+    const last=g.records[g.records.length-1], m=main[last.seq]||{}, c=cfdi[g.uuid];
+    push({seq:last.seq, row:m.mainRow, docno:m.docno||'', reimb:m.reimb, material:'',
+          check:'total',
+          reason:'PPD instalments on '+g.records.length+' PY documents ('+g.records.map(r=>r.docno).join(', ')+') add up to more than the invoice total \u2014 overpaid or possible duplicate payment',
+          cfdi:money(g.total), ncc:money(g.paid), uuid:c.rawUuid, status:c.estatus});
   }
 
   // Check 8 — Withholding tax (standalone pass, both directions).
@@ -2825,15 +2879,21 @@ function analyze(){
     const nu=normUuid(d.uuidRaw), c=cfdi[nu];
     if(!c || c.metodo!=='PPD') continue;
     const key=docU+'|'+nu; if(ppdSeen.has(key)) continue; ppdSeen.add(key);
-    ppd.push({pyno:String(m.docno||'').trim(), uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
-              estatus:String(c.estatus||'').trim(), rfc:c.rfc, nombre:c.nombre, moneda:c.moneda, total:c.total});
+    const ymd=nccYM(m.docdate);                                     // PY month = DocDate year-month (= VoucherPeriod)
+    const month = ymd ? ymStr(ymd) : (monthOf(d.seq) || '');
+    ppd.push({month, pyno:String(m.docno||'').trim(),
+              reimb:String(m.reimb==null?'':m.reimb).trim(), employee:m.employee||'',
+              invDate:String(c.emis==null?'':c.emis).trim(),            // CFDI Emisión, dd/mm/yyyy as exported
+              uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
+              estatus:String(c.estatus||'').trim(), totalOC:c.totalXml, iva:c.iva, ivaR:c.ivaR, isrR:c.isrR, rfc:c.rfc, nombre:c.nombre, moneda:c.moneda, total:c.total});
   }
-  ppd.sort((a,b)=>a.pyno.localeCompare(b.pyno,undefined,{numeric:true}) || a.uuid.localeCompare(b.uuid));
+  ppd.sort((a,b)=>(a.month===''?1:0)-(b.month===''?1:0) || a.month.localeCompare(b.month)
+                 || a.pyno.localeCompare(b.pyno,undefined,{numeric:true}) || a.uuid.localeCompare(b.uuid));
 
   const summary={records:Object.keys(main).length, lines:details.length, invoices:invCount,
-                 errors:errors.length, duplicates:duplicates.length, amortized:amortized.length,
+                 errors:errors.length, duplicates:duplicates.length, amortized:amortized.length, installments:installments.length,
                  byCheck:errors.reduce((a,e)=>{a[e.check]=(a[e.check]||0)+1;return a;},{})};
-  return {errors, notices, duplicates, amortized, summary, ppd, hasPY};
+  return {errors, notices, duplicates, amortized, installments, summary, ppd, hasPY};
 }
 
 /* ---------- rendering ---------- */
@@ -2853,7 +2913,7 @@ function reimbDisplay(v){
 }
 function render(res){
   lastErrors=res.errors; lastSummary=res.summary;
-  lastDuplicates=res.duplicates||[]; lastAmortized=res.amortized||[];
+  lastDuplicates=res.duplicates||[]; lastAmortized=res.amortized||[]; lastInst=res.installments||[];
   renderPpd(res);
   const s=res.summary;
   document.getElementById('sRecords').textContent=s.records;
@@ -2870,6 +2930,7 @@ function render(res){
     c.innerHTML=`<span class="dot" style="background:${color}"></span>${label} <b>${n}</b>`; bd.appendChild(c); };
   if(s.duplicates>0) chip('#B23A2E','Possible duplicates', s.duplicates);
   if(s.amortized>0)  chip('#156C63','Amortized invoices', s.amortized);
+  if(s.installments>0) chip('#156C63','PPD instalments', s.installments);
   for(const k of ['uuid','month','gasmat','total','iva','fx','wht','cash']){
     if(!s.byCheck[k]) continue;
     chip(CHECK_META[k].color, CHECK_META[k].label, s.byCheck[k]);
@@ -2921,6 +2982,23 @@ function render(res){
       amBody.appendChild(tr);
     }
   } else { amPanel.style.display='none'; }
+
+  // PPD instalments panel (expected)
+  const instPanel=document.getElementById('instPanel');
+  const instBody=document.getElementById('instBody'); instBody.innerHTML='';
+  if(lastInst.length>0){
+    instPanel.style.display='block';
+    for(const g of lastInst){
+      const cur=g.moneda?(' '+g.moneda):'';
+      const inv=`<div class="amort-inv">Total (XML) ${money(g.total)}${cur}<div class="sub">${g.nombre||''}${g.rfc?' &middot; '+g.rfc:''}</div></div>`;
+      const pays=g.records.map(r=>{ const ym=nccYM(r.docdate);
+        return `<div class="line">${r.docno||'\u2014'} <span class="m">&middot; ${ym?ymStr(ym):''}</span> &nbsp;${money(r.portion)}</div>`; }).join('');
+      const bal=`<div class="amort-share">${money(g.paid)}${cur}<span class="k">remaining ${money(g.remaining)}${cur}</span></div>`;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td class="amort-uuid">${g.rawUuid||g.uuid}</td><td>${inv}</td><td><div class="amort-rec">${pays}</div></td><td>${bal}</td>`;
+      instBody.appendChild(tr);
+    }
+  } else { instPanel.style.display='none'; }
 
   // table / clean state
   const body=document.getElementById('resultBody');
@@ -3041,6 +3119,15 @@ function exportXlsx(){
     const aws=XLSX.utils.aoa_to_sheet(aaoa);
     aws['!cols']=[{wch:40},{wch:14},{wch:14},{wch:11},{wch:16},{wch:20},{wch:10},{wch:16}];
     XLSX.utils.book_append_sheet(wb, aws, 'Amortized invoices');
+  }
+  if(lastInst && lastInst.length){
+    const iaoa=[['UUID','Emisor Nombre','RFC','Currency','Invoice Total (XML)','PY No.','PY Month','Payment','Paid so far','Remaining']];
+    for(const g of lastInst)
+      for(const r of g.records){ const ym=nccYM(r.docdate);
+        iaoa.push([g.rawUuid||g.uuid, g.nombre||'', g.rfc||'', g.moneda||'', g.total, r.docno||'', ym?ymStr(ym):'', r.portion, g.paid, g.remaining]); }
+    const iws=XLSX.utils.aoa_to_sheet(iaoa);
+    iws['!cols']=[{wch:40},{wch:32},{wch:16},{wch:9},{wch:16},{wch:20},{wch:9},{wch:14},{wch:14},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, iws, 'PPD instalments');
   }
   XLSX.writeFile(wb, 'NCC_CFDI_reconciliation_issues.xlsx');
 }
@@ -3369,23 +3456,65 @@ function renderPpd(res){
   document.getElementById('ppdExportBtn').disabled=!lastPpd.length;
   const body=document.getElementById('ppdBody');
   if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
-  body.innerHTML='<table class="ppd-table"><thead><tr><th>PY No.</th><th>UUID</th><th>Estatus</th><th>RFC</th><th>Emisor Nombre</th>'+
-    '<th>Currency</th><th class="num">Amt incl. IVA</th></tr></thead><tbody>'+
-    lastPpd.map(r=>{ const cx=/^cancel/i.test(r.estatus);   // Cancelado / Cancelada / Cancelled -> red badge + tinted row
-      const st = r.estatus ? (cx ? '<span class="badge b-cancel">'+escHtml(r.estatus)+'</span>' : escHtml(r.estatus)) : '\u2014';
-      return '<tr'+(cx?' class="row-cancel"':'')+'><td class="docno">'+escHtml(r.pyno)+'</td><td class="uuid-v">'+escHtml(r.uuid)+'</td>'+
+  const cnt={}; lastPpd.forEach(r=>{ cnt[r.month]=(cnt[r.month]||0)+1; });
+  let html='<table class="ppd-table"><thead><tr><th>PY No.</th><th>ReimbursementNo.</th><th>Resp.Employee</th>'+
+    '<th>Invoice Date</th><th>UUID</th><th>Estatus</th><th>RFC</th><th>Emisor Nombre</th>'+
+    '<th>Currency</th><th class="num">Amt incl. IVA</th><th class="num">Amt incl. IVA (MXN)</th>'+
+    '<th class="num">IVA (MXN)</th><th class="num">IVA Retenido (MXN)</th><th class="num">ISR Retenido (MXN)</th></tr></thead><tbody>';
+  let prev=null;
+  for(const r of lastPpd){
+    if(r.month!==prev){                                         // collapsible month header (expanded by default)
+      prev=r.month;
+      html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="14">'+
+        '<span class="p-caret">▾</span><span class="p-label">Month</span>'+
+        '<span class="p-val">'+(r.month===''?'— Unassigned':escHtml(r.month))+'</span>'+
+        '<span class="p-count">'+cnt[r.month]+(cnt[r.month]===1?' invoice':' invoices')+'</span></td></tr>';
+    }
+    const cx=/^cancel/i.test(r.estatus);                        // Cancelado / Cancelada / Cancelled -> red badge + tinted row
+    const st = r.estatus ? (cx ? '<span class="badge b-cancel">'+escHtml(r.estatus)+'</span>' : escHtml(r.estatus)) : '—';
+    html+='<tr data-pgrp="'+escHtml(r.month)+'"'+(cx?' class="row-cancel"':'')+'>'+
+      '<td class="docno">'+escHtml(r.pyno)+'</td>'+
+      '<td class="reimb">'+escHtml(reimbDisplay(r.reimb))+'</td>'+
+      '<td>'+escHtml(r.employee||'—')+'</td>'+
+      '<td class="mono">'+escHtml(r.invDate||'—')+'</td>'+
+      '<td class="uuid-v">'+escHtml(r.uuid)+'</td>'+
       '<td class="status-v">'+st+'</td>'+
-      '<td class="mono">'+escHtml(r.rfc||'\u2014')+'</td><td>'+escHtml(r.nombre||'\u2014')+'</td>'+
-      '<td class="mono">'+escHtml(r.moneda||'\u2014')+'</td><td class="num mono">'+money(r.total)+'</td></tr>'; }).join('')+
-    '</tbody></table>';
+      '<td class="mono">'+escHtml(r.rfc||'—')+'</td><td>'+escHtml(r.nombre||'—')+'</td>'+
+      '<td class="mono">'+escHtml(r.moneda||'—')+'</td><td class="num mono">'+money(r.totalOC)+'</td><td class="num mono">'+money(r.total)+'</td>'+
+      '<td class="num mono">'+money(r.iva)+'</td><td class="num mono">'+money(r.ivaR)+'</td><td class="num mono">'+money(r.isrR)+'</td></tr>';
+  }
+  body.innerHTML=html+'</tbody></table>';
+  body.querySelectorAll('.p-group-head').forEach(hd=>hd.addEventListener('click',()=>{
+    const mk=hd.getAttribute('data-pmonth'), car=hd.querySelector('.p-caret');
+    const hide=car.textContent==='▾';
+    body.querySelectorAll('tr[data-pgrp]').forEach(tr=>{ if(tr.getAttribute('data-pgrp')===mk) tr.classList.toggle('p-hidden',hide); });
+    car.textContent = hide ? '▸' : '▾';
+  }));
+}
+/* dd/mm/yyyy text -> Excel date serial (days since 1899-12-30), computed in UTC so the browser's
+   time zone can't shift the day (Mexico is UTC-6). null if the text isn't a valid date. */
+function dmyToSerial(t){
+  const m=String(t||'').trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(!m) return null;
+  const ms=Date.UTC(+m[3], +m[2]-1, +m[1]), d=new Date(ms);
+  if(d.getUTCDate()!==+m[1] || d.getUTCMonth()!==+m[2]-1) return null;
+  return Math.round((ms - Date.UTC(1899,11,30))/86400000);
 }
 function exportPpd(){
   if(!lastPpd.length) return;
-  const aoa=[['PY No.','UUID','Estatus','RFC','Emisor Nombre','Currency','Amt incl. IVA']];
-  for(const r of lastPpd) aoa.push([r.pyno, r.uuid, r.estatus||'', r.rfc||'', r.nombre||'', r.moneda||'', r.total==null?'':Math.round(r.total*100)/100]);
+  const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Invoice Date','UUID','Estatus','RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
+  for(const r of lastPpd){
+    const ser=dmyToSerial(r.invDate);
+    aoa.push([r.month, r.pyno, reimbDisplay(r.reimb)==='—'?'':r.reimb, r.employee||'', ser!=null?ser:(r.invDate||''),
+              r.uuid, r.estatus||'', r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
+  }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:20},{wch:40},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16}];
-  for(let i=1;i<aoa.length;i++){ const c=ws[XLSX.utils.encode_cell({r:i,c:6})]; if(c && typeof c.v==='number') c.z='#,##0.00'; }
+  ws['!cols']=[{wch:9},{wch:20},{wch:18},{wch:28},{wch:12},{wch:40},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16},{wch:19},{wch:13},{wch:18},{wch:18}];
+  for(let i=1;i<aoa.length;i++){
+    const d=ws[XLSX.utils.encode_cell({r:i,c:4})];  if(d && typeof d.v==='number') d.z='dd/mm/yyyy';
+    for(let c=10;c<=14;c++){ const a=ws[XLSX.utils.encode_cell({r:i,c})]; if(a && typeof a.v==='number') a.z='#,##0.00'; }
+  }
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:aoa[0].length-1}})};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PPD invoices');
   const now=new Date(), stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0');
   XLSX.writeFile(wb, 'PY_PPD_invoices_'+stamp+'.xlsx');
