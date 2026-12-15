@@ -242,7 +242,6 @@
   .seg button + button{ border-left:1px solid var(--line) }
   .seg button.on{ background:var(--teal); color:#fff }
   .dr-lbl{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mute) }
-  .dr-showing{ margin-left:auto; font-size:12px; color:var(--mute) } .dr-showing b{ color:var(--ink) }
   .dr-pop{ display:none; position:absolute; z-index:40; margin-top:6px; background:#fff; border:1px solid var(--line);
     border-radius:12px; box-shadow:0 12px 32px rgba(22,33,43,.16); padding:12px; gap:12px }
   .dr-pop.show{ display:flex }
@@ -1924,16 +1923,12 @@ main{ padding:18px 0 64px }
           <button class="export" id="ppdExportBtn">Export to Excel</button>
         </div>
         <div class="ppd-tools" id="ppdTools">
-          <span class="dr-lbl">Date</span>
-          <div class="seg" id="drField" role="group" aria-label="Filter on">
-            <button type="button" data-f="py" class="on">PY date</button><button type="button" data-f="em">Emisi&oacute;n</button>
-          </div>
+          <span class="dr-lbl">PY date</span>
           <button type="button" class="dr-btn" id="drBtn" aria-haspopup="dialog" aria-expanded="false">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>
             <span id="drLabel">All dates</span><span class="car">&#9662;</span>
           </button>
           <button type="button" class="dr-x" id="drClear" title="Clear date filter">&times;</button>
-          <span class="dr-showing" id="drShowing"></span>
           <div class="cp-row" id="cpRow">
             <span class="dr-lbl">CP file</span>
             <input type="file" accept=".csv" hidden id="cpFile">
@@ -3000,7 +2995,7 @@ function analyze(){
     const key=docU+'|'+nu; if(ppdSeen.has(key)) continue; ppdSeen.add(key);
     const ymd=nccYM(m.docdate);                                     // PY month = DocDate year-month (= VoucherPeriod)
     const month = ymd ? ymStr(ymd) : (monthOf(d.seq) || '');
-    ppd.push({month, pyno:String(m.docno||'').trim(), pyISO:isoDate(m.docdate), emISO:isoDate(c.emis),
+    ppd.push({month, pyno:String(m.docno||'').trim(), pyISO:isoDate(m.docdate),
               reimb:String(m.reimb==null?'':m.reimb).trim(), employee:m.employee||'',
               invDate:String(c.emis==null?'':c.emis).trim(),            // CFDI Emisión, dd/mm/yyyy as exported
               uuid:String(d.uuidRaw==null?'':d.uuidRaw).trim(),
@@ -3581,7 +3576,6 @@ function drawPpdTable(){
   const filtered = !!(drState.from||drState.to) || (cpMap && cpOnlyMissing);
   cpSync();
   document.getElementById('ppdCount').textContent = filtered ? (rows.length+' / '+lastPpd.length) : lastPpd.length;
-  document.getElementById('drShowing').innerHTML = filtered ? ('Showing <b>'+rows.length+'</b> of '+lastPpd.length) : '';
   document.getElementById('ppdExportBtn').disabled=!rows.length;
   if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
   if(!rows.length){ body.innerHTML='<div class="ppd-empty">'+(cpMap && cpOnlyMissing ? 'Every PPD invoice in this selection has a CP.' : 'No PPD invoice in the selected date range.')+'</div>'; return; }
@@ -3736,9 +3730,9 @@ function cpLoad(file){
 /* ---------- PPD date-range picker (English, no library) ---------- */
 const DR_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DR_MON3=DR_MON.map(m=>m.slice(0,3));
-let drState={field:'py', from:'', to:''};                    // applied filter (ISO dates, '' = open)
+let drState={from:'', to:''};                    // applied filter (ISO dates, '' = open)
 let drDraft={from:'', to:'', y:0, m:0, hover:''};             // popover selection, not yet applied
-const drKey=r=> drState.field==='py' ? r.pyISO : r.emISO;
+const drKey=r=>r.pyISO;                                       // the filter always works on the PY date
 function ppdFiltered(){                                       // what the table shows and what Export writes
   const rows=ppdByDate();
   return (cpMap && cpOnlyMissing) ? rows.filter(r=>!cpOf(r).length) : rows;
@@ -3768,9 +3762,8 @@ function drSync(){
   const on=!!(drState.from||drState.to);
   document.getElementById('drBtn').classList.toggle('active', on);
   document.getElementById('drClear').classList.toggle('show', on);
-  document.querySelectorAll('#drField button').forEach(b=>b.classList.toggle('on', b.dataset.f===drState.field));
 }
-function drReset(){ drState={field:drState.field||'py', from:'', to:''}; drClose(); drSync(); }
+function drReset(){ drState={from:'', to:''}; drClose(); drSync(); }
 function drApplyRange(from,to){ drState.from=from; drState.to=to; drSync(); drawPpdTable(); }
 function drDatesWithData(){                                   // dates that have at least one PPD row -> dot
   const s=new Set(); for(const r of lastPpd){ const d=drKey(r); if(d) s.add(d); } return s;
@@ -3837,8 +3830,6 @@ function drPreset(p){
   document.getElementById('drBtn').addEventListener('click', e=>{ e.stopPropagation();
     document.getElementById('drPop').classList.contains('show') ? drClose() : drOpen(); });
   document.getElementById('drClear').addEventListener('click', ()=>drApplyRange('',''));
-  document.getElementById('drField').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
-    drState.field=b.dataset.f; drSync(); drawPpdTable(); if(document.getElementById('drPop').classList.contains('show')) drRenderCal(); });
   document.getElementById('drPresets').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) drPreset(b.dataset.p); });
   const shift=k=>{ const d=new Date(drDraft.y, drDraft.m+k, 1); drDraft.y=d.getFullYear(); drDraft.m=d.getMonth(); drRenderCal(); };
   document.getElementById('drPrev').addEventListener('click', ()=>shift(-1));
