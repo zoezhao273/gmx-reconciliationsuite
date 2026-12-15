@@ -276,6 +276,14 @@
   .dr-foot button{ font:inherit; font-size:12.5px; font-weight:700; border-radius:7px; padding:6px 12px; cursor:pointer }
   .dr-cancel{ background:#fff; color:var(--ink-2); border:1px solid var(--line) }
   .dr-apply{ background:var(--teal); color:#fff; border:1px solid var(--teal) } .dr-apply:disabled{ opacity:.45; cursor:default }
+  /* PPD list: payment-complement (CP) file row + CP UUID column */
+  .cp-row{ flex-basis:100%; display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  .cp-row.drag .dr-btn{ border-color:var(--teal); background:var(--teal-soft) }
+  .cp-row .dr-btn .nm{ max-width:34ch; overflow:hidden; text-overflow:ellipsis }
+  .cp-msg{ font-size:12px; color:var(--mute) } .cp-msg.bad{ color:var(--err); font-weight:600 }
+  .ppd-table .p-uuid + .p-uuid{ margin-top:6px }
+  .ppd-table .p-more summary{ cursor:pointer; font-size:11.5px; font-weight:700; color:var(--teal); margin-top:4px }
+  .ppd-table .p-more .p-uuid{ margin-top:6px }
   .ppd-empty{ padding:14px; color:var(--mute); font-size:13px; text-align:center }
   .pill{ display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700; padding:1px 6px;
     border-radius:5px; background:#DDEBF7; color:#1F4E66; margin-left:6px }
@@ -1926,6 +1934,16 @@ main{ padding:18px 0 64px }
           </button>
           <button type="button" class="dr-x" id="drClear" title="Clear date filter">&times;</button>
           <span class="dr-showing" id="drShowing"></span>
+          <div class="cp-row" id="cpRow">
+            <span class="dr-lbl">CP file</span>
+            <input type="file" accept=".csv" hidden id="cpFile">
+            <button type="button" class="dr-btn" id="cpBtn" title="Payment complements (Tipo = Pago) received from suppliers, .csv"><span class="nm" id="cpName">Upload CP file (.csv)</span></button>
+            <button type="button" class="dr-x" id="cpClear" title="Remove this file">&times;</button>
+            <div class="seg" id="cpSeg" role="group" aria-label="Show" style="display:none">
+              <button type="button" data-v="all" class="on">All</button><button type="button" data-v="nocp">No CP</button>
+            </div>
+            <span class="cp-msg" id="cpMsg"></span>
+          </div>
         </div>
         <div class="dr-pop" id="drPop" role="dialog" aria-label="Select date range">
           <div class="dr-presets" id="drPresets">
@@ -2377,7 +2395,7 @@ main{ padding:18px 0 64px }
   </section>
 </main>
 
-<footer>Runs entirely in your browser &middot; no file ever leaves your computer. &middot; <span id="buildStamp" style="opacity:.6">Build 2026-12-11</span></footer>
+<footer>Runs entirely in your browser &middot; no file ever leaves your computer. &middot; <span id="buildStamp" style="opacity:.6">Build 2026-12-15</span></footer>
 
 <script>
 const WHT_CODE = 'PresetWHTL0 Donot used';
@@ -3554,27 +3572,29 @@ function renderPpd(res){
   if(!res.hasPY){ card.style.display='none'; return; }        // AP-only file: no PY documents, panel hidden
   card.style.display='block';
   drReset();                                                  // a new run starts with "All dates"
+  cpOnlyMissing=false;                                        // ... and with every invoice listed; a loaded CP file is kept
   document.getElementById('ppdTools').style.visibility = lastPpd.length ? '' : 'hidden';
   drawPpdTable();
 }
 function drawPpdTable(){
   const rows=ppdFiltered(), body=document.getElementById('ppdBody');
-  const filtered = !!(drState.from||drState.to);
+  const filtered = !!(drState.from||drState.to) || (cpMap && cpOnlyMissing);
+  cpSync();
   document.getElementById('ppdCount').textContent = filtered ? (rows.length+' / '+lastPpd.length) : lastPpd.length;
   document.getElementById('drShowing').innerHTML = filtered ? ('Showing <b>'+rows.length+'</b> of '+lastPpd.length) : '';
   document.getElementById('ppdExportBtn').disabled=!rows.length;
   if(!lastPpd.length){ body.innerHTML='<div class="ppd-empty">No UUID on the PY documents has M&eacute;todo Pago = PPD in the CFDI file.</div>'; return; }
-  if(!rows.length){ body.innerHTML='<div class="ppd-empty">No PPD invoice in the selected date range.</div>'; return; }
+  if(!rows.length){ body.innerHTML='<div class="ppd-empty">'+(cpMap && cpOnlyMissing ? 'Every PPD invoice in this selection has a CP.' : 'No PPD invoice in the selected date range.')+'</div>'; return; }
   const cnt={}; rows.forEach(r=>{ cnt[r.month]=(cnt[r.month]||0)+1; });
   let html='<table class="ppd-table"><thead><tr><th>PY No.</th><th>ReimbursementNo.</th><th>Resp.Employee</th>'+
-    '<th>Emisi&oacute;n</th><th>UUID</th><th>Estatus</th><th>M&eacute;todo Pago</th><th>RFC</th><th>Emisor Nombre</th>'+
+    '<th>Emisi&oacute;n</th><th>Master UUID</th><th>Estatus</th><th>M&eacute;todo Pago</th>'+(cpMap?'<th>CP UUID</th>':'')+'<th>RFC</th><th>Emisor Nombre</th>'+
     '<th>Currency</th><th class="num">Amt incl. IVA</th><th class="num">Amt incl. IVA (MXN)</th>'+
     '<th class="num">IVA (MXN)</th><th class="num">IVA Retenido (MXN)</th><th class="num">ISR Retenido (MXN)</th></tr></thead><tbody>';
   let prev=null;
   for(const r of rows){
     if(r.month!==prev){                                         // collapsible month header (expanded by default)
       prev=r.month;
-      html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="15">'+
+      html+='<tr class="p-group-head" data-pmonth="'+escHtml(r.month)+'"><td colspan="'+(cpMap?16:15)+'">'+
         '<span class="p-caret">▾</span><span class="p-label">Month</span>'+
         '<span class="p-val">'+(r.month===''?'— Unassigned':escHtml(r.month))+'</span>'+
         '<span class="p-count">'+cnt[r.month]+(cnt[r.month]===1?' invoice':' invoices')+'</span></td></tr>';
@@ -3589,6 +3609,7 @@ function drawPpdTable(){
       '<td><div class="p-uuid">'+escHtml(r.uuid)+'</div></td>'+
       '<td class="status-v">'+st+'</td>'+
       '<td class="mono p-nowrap">'+escHtml(r.metodo||'—')+'</td>'+
+      (cpMap ? '<td>'+cpCell(r)+'</td>' : '')+
       '<td class="mono">'+escHtml(r.rfc||'—')+'</td><td>'+escHtml(r.nombre||'—')+'</td>'+
       '<td class="mono">'+escHtml(r.moneda||'—')+'</td><td class="num mono">'+money(r.totalOC)+'</td><td class="num mono">'+money(r.total)+'</td>'+
       '<td class="num mono">'+money(r.iva)+'</td><td class="num mono">'+money(r.ivaR)+'</td><td class="num mono">'+money(r.isrR)+'</td></tr>';
@@ -3613,17 +3634,18 @@ function dmyToSerial(t){
 function exportPpd(){
   const rows=ppdFiltered();                                   // exports what the date filter shows
   if(!rows.length) return;
-  const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Emisión','UUID','Estatus','Método Pago','RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
+  const aoa=[['Month','PY No.','ReimbursementNo.','Resp.Employee','Emisión','Master UUID','Estatus','Método Pago',...(cpMap?['CP UUID']:[]),'RFC','Emisor Nombre','Currency','Amt incl. IVA','Amt incl. IVA (MXN)','IVA (MXN)','IVA Retenido (MXN)','ISR Retenido (MXN)']];
   for(const r of rows){
     const ser=dmyToSerial(r.invDate);
     aoa.push([r.month, r.pyno, reimbDisplay(r.reimb)==='—'?'':r.reimb, r.employee||'', ser!=null?ser:(r.invDate||''),
-              r.uuid, r.estatus||'', r.metodo||'', r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
+              r.uuid, r.estatus||'', r.metodo||'', ...(cpMap?[cpOf(r).map(x=>x.uuid).join(' | ')||'No CP']:[]), r.rfc||'', r.nombre||'', r.moneda||'', ...[r.totalOC,r.total,r.iva,r.ivaR,r.isrR].map(v=>v==null?'':Math.round(v*100)/100)]);
   }
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:9},{wch:20},{wch:18},{wch:28},{wch:12},{wch:40},{wch:12},{wch:12},{wch:16},{wch:40},{wch:10},{wch:16},{wch:19},{wch:13},{wch:18},{wch:18}];
+  ws['!cols']=[{wch:9},{wch:20},{wch:18},{wch:28},{wch:12},{wch:40},{wch:12},{wch:12},...(cpMap?[{wch:40}]:[]),{wch:16},{wch:40},{wch:10},{wch:16},{wch:19},{wch:13},{wch:18},{wch:18}];
+  const c0=cpMap?12:11;                                       // first amount column (shifts when CP UUID is present)
   for(let i=1;i<aoa.length;i++){
     const d=ws[XLSX.utils.encode_cell({r:i,c:4})];  if(d && typeof d.v==='number') d.z='dd/mm/yyyy';
-    for(let c=11;c<=15;c++){ const a=ws[XLSX.utils.encode_cell({r:i,c})]; if(a && typeof a.v==='number') a.z='#,##0.00'; }
+    for(let c=c0;c<=c0+4;c++){ const a=ws[XLSX.utils.encode_cell({r:i,c})]; if(a && typeof a.v==='number') a.z='#,##0.00'; }
   }
   ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:aoa[0].length-1}})};
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PPD invoices');
@@ -3636,13 +3658,92 @@ document.getElementById('ppdToggle').addEventListener('click', ()=>{
 });
 document.getElementById('ppdExportBtn').addEventListener('click', exportPpd);
 
+/* ---------- PPD list: payment complements (CP) ----------
+   The CP export (Tipo = Pago) has one row per complement. "Doctos. Relacionados" holds the UUID(s) of the PPD
+   invoice(s) it pays, separated by "|". Master UUID (PPD) found there -> that row's UUID is the CP UUID.
+   Only Estatus = Vigente counts: a cancelled CP does not document the payment. */
+let cpMap=null, cpOnlyMissing=false, cpInfo=null;             // cpMap: master UUID -> [{uuid, paid}], latest payment first
+function cpOf(r){ return (cpMap && cpMap.get(normUuid(r.uuid))) || []; }
+function cpCell(r){
+  const one=x=>'<div class="p-uuid">'+escHtml(x.uuid)+'</div>', list=cpOf(r);
+  if(!list.length) return '<span class="badge b-cancel">No CP</span>';
+  return list.slice(0,2).map(one).join('')
+    + (list.length>2 ? '<details class="p-more"><summary>+'+(list.length-2)+' more</summary>'+list.slice(2).map(one).join('')+'</details>' : '');
+}
+function parseCp(wb){
+  for(const name of wb.SheetNames){
+    const rows=sheetToRows(wb.Sheets[name]);
+    for(let i=0;i<Math.min(rows.length,40);i++){
+      const h=(rows[i]||[]).map(headerNorm);
+      const cU=h.indexOf('uuid'), cD=h.indexOf('doctos. relacionados'), cE=h.indexOf('estatus'), cF=h.indexOf('fecha pago');
+      if(cU<0 || cD<0) continue;
+      if(cE<0) throw new Error('This CP file has no "Estatus" column, so cancelled CPs can\u2019t be told apart. Export it again with Estatus.');
+      const map=new Map(), seen=new Set(); let vigente=0, skipped=0;
+      for(let k=i+1;k<rows.length;k++){
+        const r=rows[k]; if(!r || isBlank(r[cU])) continue;
+        const nu=normUuid(r[cU]); if(seen.has(nu)) continue; seen.add(nu);
+        if(headerNorm(r[cE])!=='vigente'){ skipped++; continue; }
+        vigente++;
+        const cp={uuid:String(r[cU]).trim(), paid:cF>=0?isoDate(r[cF]):''};
+        const docs=new Set(String(r[cD]==null?'':r[cD]).split(/[|,;]/).map(normUuid).filter(isUuidFormat));
+        for(const d of docs){ if(!map.has(d)) map.set(d,[]); map.get(d).push(cp); }
+      }
+      for(const l of map.values()) l.sort((a,b)=>b.paid.localeCompare(a.paid));
+      return {map, vigente, skipped};
+    }
+  }
+  throw new Error('This doesn\u2019t look like the CP file (no "UUID" and "Doctos. Relacionados" columns found).');
+}
+function cpMsg(text,bad){ const m=document.getElementById('cpMsg'); m.textContent=text; m.classList.toggle('bad',!!bad); }
+function cpSync(){                                            // button, counters and segment follow the loaded file + date filter
+  const on=!!cpMap, seg=document.getElementById('cpSeg');
+  document.getElementById('cpName').textContent = on ? cpInfo.name : 'Upload CP file (.csv)';
+  document.getElementById('cpBtn').classList.toggle('active', on);
+  document.getElementById('cpClear').classList.toggle('show', on);
+  seg.style.display = on ? '' : 'none';
+  if(!on) return;
+  const rows=ppdByDate(), miss=rows.filter(r=>!cpOf(r).length).length;
+  seg.querySelector('[data-v="all"]').textContent='All '+rows.length;
+  seg.querySelector('[data-v="nocp"]').textContent='No CP '+miss;
+  seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', (b.dataset.v==='nocp')===cpOnlyMissing));
+}
+function cpLoad(file){
+  if(!file) return;
+  if(!/\.csv$/i.test(file.name)){ cpMsg('The CP file must be a .csv export. "'+file.name+'" was not loaded.', true); return; }
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const p=parseCp(readWorkbook(new Uint8Array(ev.target.result)));
+      cpMap=p.map; cpInfo={name:file.name}; cpOnlyMissing=false;
+      cpMsg(p.vigente+' CPs loaded'+(p.skipped?' \u00b7 '+p.skipped+' not Vigente, ignored':''));
+      drawPpdTable();
+    }catch(err){ cpMsg(err.message, true); }                  // a previously loaded file stays in use
+  };
+  reader.onerror=()=>cpMsg('The file could not be read.', true);
+  reader.readAsArrayBuffer(file);
+}
+(function wireCp(){
+  const inp=document.getElementById('cpFile'), row=document.getElementById('cpRow');
+  document.getElementById('cpBtn').addEventListener('click', ()=>inp.click());
+  inp.addEventListener('change', ()=>{ const f=inp.files[0]; cpLoad(f); inp.value=''; });   // '' -> the same file can be picked again
+  document.getElementById('cpClear').addEventListener('click', ()=>{ cpMap=null; cpInfo=null; cpOnlyMissing=false; cpMsg(''); drawPpdTable(); });
+  document.getElementById('cpSeg').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; cpOnlyMissing=b.dataset.v==='nocp'; drawPpdTable(); });
+  ['dragover','dragenter'].forEach(ev=>row.addEventListener(ev,e=>{ e.preventDefault(); row.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev=>row.addEventListener(ev,e=>{ e.preventDefault(); row.classList.remove('drag'); }));
+  row.addEventListener('drop', e=>{ if(e.dataTransfer.files.length) cpLoad(e.dataTransfer.files[0]); });
+})();
+
 /* ---------- PPD date-range picker (English, no library) ---------- */
 const DR_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DR_MON3=DR_MON.map(m=>m.slice(0,3));
 let drState={field:'py', from:'', to:''};                    // applied filter (ISO dates, '' = open)
 let drDraft={from:'', to:'', y:0, m:0, hover:''};             // popover selection, not yet applied
 const drKey=r=> drState.field==='py' ? r.pyISO : r.emISO;
-function ppdFiltered(){
+function ppdFiltered(){                                       // what the table shows and what Export writes
+  const rows=ppdByDate();
+  return (cpMap && cpOnlyMissing) ? rows.filter(r=>!cpOf(r).length) : rows;
+}
+function ppdByDate(){
   if(!drState.from && !drState.to) return lastPpd;
   return lastPpd.filter(r=>{ const d=drKey(r); return d && (!drState.from || d>=drState.from) && (!drState.to || d<=drState.to); });
 }
